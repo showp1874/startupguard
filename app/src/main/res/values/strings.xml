@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StartupGuard</string>
+    <string-array name="xposed_scope">
+        <item>com.jingdong.app.mall</item>
+    </string-array>
+</resources>

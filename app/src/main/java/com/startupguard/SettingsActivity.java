@@ -1,0 +1,54 @@
+package com.startupguard;
+
+import android.app.Activity;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**Read-only info screen. Test build has no cross-process config switch.*/
+public class SettingsActivity extends Activity {
+
+    private LinearLayout root;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setTitle("StartupGuard 0.1.0-test");
+
+        ScrollView scroll = new ScrollView(this);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        root.setPadding(pad, pad, pad, pad);
+        scroll.addView(root);
+        setContentView(scroll);
+
+        add("目标应用", Rules.TARGET + "  (LSPosed 作用域只需勾选京东)");
+        add("保护窗口", Rules.PROTECTION_MS + " ms，从 Application.onCreate 起算");
+        add("策略", "默认放行；仅延迟 jdpush / mantoProcess / widgetProcess 的非首屏组件；"
+                + "超时统一补启动；用户点击触发立即放行。");
+        add("不会拦截", "Activity 启动、ContentProvider、登录/支付、前台服务、用户点击触发的调用。");
+        add("已知边界", "widgetProcess 的 MediaService 由系统触发，App 侧 hook 可能拦不到。"
+                + "本模块不会 hook system_server，避免进程创建返回值被破坏导致系统崩溃。");
+        add("回滚", "模块 hook 连续异常 3 次后自动关闭延迟逻辑；正常启动一次衰减一次计数。");
+        add("验证日志", "adb logcat -s " + Rules.TAG);
+        add("实测基线", "京东 16.2.50 冷启动 TotalTime 6 次中位数 846ms；"
+                + "主进程 922ms、widgetProcess 4367ms、jdpush 5560ms、mantoProcess 7951ms。");
+        add("提示", "这是测试版：Provider 只计时不拦截；如需调整规则请改 Rules.java 重新编译。");
+    }
+
+    private void add(String title, String body) {
+        TextView tv = new TextView(this);
+        tv.setText(title + "\n" + body);
+        tv.setTextSize(15);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setPadding(0, dp(10), 0, dp(10));
+        root.addView(tv);
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+}

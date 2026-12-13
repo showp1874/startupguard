@@ -1,0 +1,171 @@
+package com.startupguard;
+
+import android.app.Application;
+import android.content.ContentProvider;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ProviderInfo;
+import android.os.Build;
+
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+import de.robv.android.xposed.callbacks.XC_LoadPackage;
+
+/**Installs all hooks. Every hook fails open: an exception never blocks JD.*/
+public final class StartupGuard {
+
+    private static Context appContext;
+    private static volatile boolean installed;
+
+    private StartupGuard() {
+    }
+
+    static void install(final XC_LoadPackage.LoadPackageParam lp) {
+        if (installed || lp == null || lp.classLoader == null) {
+            return;
+        }
+        installed = true;
+
+        XposedBridge.log(Rules.TAG + " installing into " + lp.processName
+                + " api=" + Build.VERSION.SDK_INT);
+
+        hookApplication(lp);
+        hookContextImpl(lp);
+        hookProviderTiming(lp);
+
+        XposedBridge.log(Rules.TAG + " installed into " + lp.processName);
+    }
+
+    private static void hookApplication(XC_LoadPackage.LoadPackageParam lp) {
+        XposedHelpers.findAndHookMethod(Application.class, "onCreate",
+                new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            Context ctx = (Context) param.thisObject;
+                            appContext = ctx.getApplicationContext();
+                            loadFailCount(appContext);
+                            StartupQueue.get().startProtection(Rules.PROTECTION_MS);
+                            XposedBridge.log(Rules.TAG + " protection "
+                                    + Rules.PROTECTION_MS + "ms from "
+                                    + lp.processName);
+                        } catch (Throwable t) {
+                            noteFailure(t);
+                        }
+                    }
+                });
+    }
+
+    private static void hookContextImpl(XC_LoadPackage.LoadPackageParam lp) {
+        final Class<?> impl;
+        try {
+            impl = XposedHelpers.findClass("android.app.ContextImpl", lp.classLoader);
+        } catch (Throwable t) {
+            XposedBridge.log(Rules.TAG + " cannot find ContextImpl: " + t);
+            return;
+        }
+
+        XposedHelpers.findAndHookMethod(impl, "startService", Intent.class,
+                new StartHook(StartupQueue.START_SERVICE));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            XposedHelpers.findAndHookMethod(impl, "startForegroundService", Intent.class,
+                    new StartHook(StartupQueue.START_FOREGROUND_SERVICE));
+        }
+        XposedHelpers.findAndHookMethod(impl, "sendBroadcast", Intent.class,
+                new StartHook(StartupQueue.SEND_BROADCAST));
+    }
+
+    private static final class StartHook extends XC_MethodHook {
+        private final int action;
+
+        StartHook(int action) {
+            this.action = action;
+        }
+
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            try {
+                Intent intent = (Intent) param.args[0];
+                if (!Rules.shouldDefer(intent)) {
+                    return;
+                }
+                if (StartupQueue.get().enqueue(param.thisObject, intent, action)) {
+                    param.setResult(null);
+                }
+            } catch (Throwable t) {
+                noteFailure(t);
+            }
+        }
+    }
+
+    /**只测量，不拦截。Provider 在 Application.onCreate 之前执行，不能随便延迟。*/
+    private static void hookProviderTiming(XC_LoadPackage.LoadPackageParam lp) {
+        try {
+            XposedHelpers.findAndHookMethod(ContentProvider.class, "attachInfo",
+                    Context.class, ProviderInfo.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            param.setObjectExtra("sg_start", System.nanoTime());
+                        }
+
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            Object start = param.getObjectExtra("sg_start");
+                            if (!(start instanceof Long)) {
+                                return;
+                            }
+                            long ms = (System.nanoTime() - (Long) start) / 1_000_000L;
+                            ProviderInfo info = (ProviderInfo) param.args[1];
+                            String name = info == null ? "?" : info.name;
+                            if (ms >= 5) {
+                                XposedBridge.log(Rules.TAG + " provider " + name
+                                        + " attachInfo=" + ms + "ms");
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            XposedBridge.log(Rules.TAG + " provider timing hook failed: " + t);
+        }
+    }
+
+    private static void loadFailCount(Context ctx) {
+        if (ctx == null) {
+            return;
+        }
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
+            int fails = sp.getInt(Rules.KEY_FAILS, 0);
+            if (fails >= Rules.MAX_FAILS) {
+                StartupQueue.get().setDisabled(true);
+                XposedBridge.log(Rules.TAG + " fail count " + fails
+                        + " >= " + Rules.MAX_FAILS + ", hook disabled this run");
+            }
+            // 正常启动一次衰减一次，避免一次误判永久关闭
+            sp.edit().putInt(Rules.KEY_FAILS, Math.max(0, fails - 1)).apply();
+        } catch (Throwable t) {
+            noteFailure(t);
+        }
+    }
+
+    private static void noteFailure(Throwable t) {
+        XposedBridge.log(Rules.TAG + " hook exception (fail-open): " + t);
+        Context ctx = appContext;
+        if (ctx == null) {
+            return;
+        }
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
+            int fails = sp.getInt(Rules.KEY_FAILS, 0) + 1;
+            sp.edit().putInt(Rules.KEY_FAILS, fails).apply();
+            if (fails >= Rules.MAX_FAILS) {
+                StartupQueue.get().setDisabled(true);
+                XposedBridge.log(Rules.TAG + " fail count " + fails
+                        + ", defer disabled to protect JD");
+            }
+        } catch (Throwable ignored) {
+            XposedBridge.log(Rules.TAG + " cannot persist fail count: " + ignored);
+        }
+    }
+}
