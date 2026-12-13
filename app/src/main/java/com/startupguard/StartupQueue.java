@@ -33,9 +33,11 @@ public final class StartupQueue {
 
     private long protectionUntil;
     private volatile boolean disabled;
+    private volatile boolean protectionScheduled;
     private int deferred;
     private int flushed;
     private int released;
+    private int blocked;
 
     private StartupQueue() {
     }
@@ -44,15 +46,21 @@ public final class StartupQueue {
         return INSTANCE;
     }
 
-    /**在 Application.onCreate 后调用，安排保护窗口结束时的统一放行。*/
+    /**在 Application.onCreate 后调用；京东会多次调用 Application.onCreate，需去重。*/
     void startProtection(final int windowMs) {
+        if (protectionScheduled) {
+            return;
+        }
+        protectionScheduled = true;
         protectionUntil = System.currentTimeMillis() + windowMs;
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
                 flush();
-                XposedBridge.log(Rules.TAG + " protection window ended, deferred="
-                        + deferred + " flushed=" + flushed + " released=" + released);
+                if (deferred > 0) {
+                    XposedBridge.log(Rules.TAG + " protection window ended, deferred="
+                            + deferred + " flushed=" + flushed + " released=" + released);
+                }
             }
         }, windowMs);
     }
@@ -63,6 +71,12 @@ public final class StartupQueue {
 
     boolean isDisabled() {
         return disabled;
+    }
+
+    void countBlocked(Intent intent) {
+        blocked++;
+        XposedBridge.log(Rules.TAG + " BLOCK " + Rules.shortName(intent)
+                + " (total blocked=" + blocked + ")");
     }
 
     /**
@@ -90,7 +104,7 @@ public final class StartupQueue {
         Task task = new Task(context, intent, action, key);
         pending.put(key, task);
         deferred++;
-        XposedBridge.log(Rules.TAG + " deferred " + Rules.shortName(intent)
+        XposedBridge.log(Rules.TAG + " DEFER " + Rules.shortName(intent)
                 + " action=" + action + " queue=" + pending.size());
         return true;
     }
@@ -143,7 +157,7 @@ public final class StartupQueue {
 
     String stats() {
         return "deferred=" + deferred + " replayed=" + flushed
-                + " released=" + released + " pending=" + pending.size();
+                + " released=" + released + " blocked=" + blocked + " pending=" + pending.size();
     }
 
     private static final class Task {

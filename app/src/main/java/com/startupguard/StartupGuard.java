@@ -18,6 +18,8 @@ public final class StartupGuard {
 
     private static Context appContext;
     private static volatile boolean installed;
+    private static volatile boolean blockPush = true;
+    private static volatile boolean blockIdle = true;
 
     private StartupGuard() {
     }
@@ -47,10 +49,11 @@ public final class StartupGuard {
                             Context ctx = (Context) param.thisObject;
                             appContext = ctx.getApplicationContext();
                             loadFailCount(appContext);
+                            loadSwitches(appContext);
                             StartupQueue.get().startProtection(Rules.PROTECTION_MS);
                             XposedBridge.log(Rules.TAG + " protection "
-                                    + Rules.PROTECTION_MS + "ms from "
-                                    + lp.processName);
+                                    + Rules.PROTECTION_MS + "ms from " + lp.processName
+                                    + " blockPush=" + blockPush + " blockIdle=" + blockIdle);
                         } catch (Throwable t) {
                             noteFailure(t);
                         }
@@ -88,10 +91,16 @@ public final class StartupGuard {
         protected void beforeHookedMethod(MethodHookParam param) {
             try {
                 Intent intent = (Intent) param.args[0];
-                if (!Rules.shouldDefer(intent)) {
+                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle);
+                if (decision == Rules.Decision.BLOCK) {
+                    if (!StartupQueue.get().isDisabled()) {
+                        StartupQueue.get().countBlocked(intent);
+                        param.setResult(null);
+                    }
                     return;
                 }
-                if (StartupQueue.get().enqueue(param.thisObject, intent, action)) {
+                if (decision == Rules.Decision.DEFER
+                        && StartupQueue.get().enqueue(param.thisObject, intent, action)) {
                     param.setResult(null);
                 }
             } catch (Throwable t) {
@@ -144,6 +153,20 @@ public final class StartupGuard {
             }
             // 正常启动一次衰减一次，避免一次误判永久关闭
             sp.edit().putInt(Rules.KEY_FAILS, Math.max(0, fails - 1)).apply();
+        } catch (Throwable t) {
+            noteFailure(t);
+        }
+    }
+
+    /**两个开关默认开（推送默认关闭 + 后台默认拦截），写入 SharedPreferences 可覆盖。*/
+    private static void loadSwitches(Context ctx) {
+        if (ctx == null) {
+            return;
+        }
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
+            blockPush = sp.getBoolean(Rules.KEY_BLOCK_PUSH, true);
+            blockIdle = sp.getBoolean(Rules.KEY_BLOCK_IDLE, true);
         } catch (Throwable t) {
             noteFailure(t);
         }

@@ -15,7 +15,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("StartupGuard 0.1.0-test");
+        setTitle("StartupGuard 0.2.0-aggressive");
 
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
@@ -26,17 +26,21 @@ public class SettingsActivity extends Activity {
         setContentView(scroll);
 
         add("目标应用", Rules.TARGET + "  (LSPosed 作用域只需勾选京东)");
-        add("保护窗口", Rules.PROTECTION_MS + " ms，从 Application.onCreate 起算");
-        add("策略", "默认放行；仅延迟 jdpush / mantoProcess / widgetProcess 的非首屏组件；"
-                + "超时统一补启动；用户点击触发立即放行。");
-        add("不会拦截", "Activity 启动、ContentProvider、登录/支付、前台服务、用户点击触发的调用。");
+        add("策略（激进版）", "三态决策：推送与纯后台组件直接拦截不补发；"
+                + "manto/widget/dong/补丁延后 " + Rules.PROTECTION_MS + "ms 统一补发；"
+                + "用户点击触发立即放行。");
+        add("默认关闭推送", "小米/华为/荣耀/OPPO/vivo/魅族 + 京东长链 + AGConnect 共约 38 个组件，"
+                + "默认拦截，通知将不再弹出（可在 SharedPreferences 把 block_push 设为 false 恢复）。");
+        add("拦截纯后台", "崩溃上报 / 内存分析 / 日志组件默认拦截（block_idle 可关闭）。");
+        add("不会拦截", "主进程、Activity 启动、ContentProvider（只计时）、登录/支付、"
+                + "SafeMode 修复、前台服务、用户点击触发的调用。");
         add("已知边界", "widgetProcess 的 MediaService 由系统触发，App 侧 hook 可能拦不到。"
                 + "本模块不会 hook system_server，避免进程创建返回值被破坏导致系统崩溃。");
         add("回滚", "模块 hook 连续异常 3 次后自动关闭延迟逻辑；正常启动一次衰减一次计数。");
         add("验证日志", "adb logcat -s " + Rules.TAG);
         add("实测基线", "京东 16.2.50 冷启动 TotalTime 6 次中位数 846ms；"
                 + "主进程 922ms、widgetProcess 4367ms、jdpush 5560ms、mantoProcess 7951ms。");
-        add("提示", "这是测试版：Provider 只计时不拦截；如需调整规则请改 Rules.java 重新编译。");
+        add("提示", "这是测试版：Provider 只计时不拦截；两开关默认开，改 SharedPreferences 后重启京东生效。");
     }
 
     private void add(String title, String body) {

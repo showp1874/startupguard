@@ -8,17 +8,17 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Static rule set. Values come from the 2026-12-12/13 measurements on
- * com.jingdong.app.mall 16.2.50 (versionCode 103168):
+ * 静态规则集，来自 2026-12-12/13 对 com.jingdong.app.mall 16.2.50 的实测。
  *
- *   main process         922 ms
- *   :widgetProcess      4367 ms  (caller=android, MediaService)
- *   :jdpush             5560 ms  (main -> PushLongLinkService)
- *   :mantoProcess       7951 ms  (main -> MantoMPReceiverSingleProcess)
+ * 三态决策：
+ *   BLOCK  - 直接拦截，永不补发（推送默认关闭 + 测量期零启动的纯后台组件）
+ *   DEFER  - 保护窗口内延迟，超时用同一 Context 补发（非首屏、但可能有用户价值）
+ *   ALLOW  - 放行（主进程、Activity、Provider、登录支付、用户点击触发）
  *
- * Killing those three processes after first frame caused no FATAL/ANR and
- * the home page stayed usable, so they are safe to defer. Nothing here
- * blocks Activity starts, Providers, login, payment or user-clicked work.
+ * 实测依据：
+ *   主进程 922ms / widgetProcess 4367ms / jdpush 5560ms / mantoProcess 7951ms；
+ *   43 个独立进程中运行时仅 4 个活跃，其余 39 个测量期从未拉起；
+ *   桌面 4 个小组件实例均非京东，widgetProcess 无桌面依赖。
  */
 public final class Rules {
 
@@ -26,83 +26,157 @@ public final class Rules {
     public static final String TARGET = "com.jingdong.app.mall";
     public static final String PREFS = "startupguard_prefs";
     public static final String KEY_FAILS = "fail_count";
+    public static final String KEY_BLOCK_PUSH = "block_push";
+    public static final String KEY_BLOCK_IDLE = "block_idle";
     public static final int MAX_FAILS = 3;
 
     /**保护窗口：覆盖实测最晚的 mantoProcess 7.951s，留余量到 12s。*/
     public static final int PROTECTION_MS = 12000;
 
+    public enum Decision {
+        ALLOW, DEFER, BLOCK
+    }
+
     /**
-     * 组件关键词来自京东 AndroidManifest 的进程声明。
-     * 注意：widgetProcess 的 MediaService 是系统拉起的，App 侧 hook 未必能拦到；
-     * 这里仍列出，能拦则拦，拦不到不会造成异常。
+     * 推送组件 —— 默认关闭，直接拦截不补发（用户明确要求）。
+     * 来源：manifest 静态清单 主进程 31 + :jdpush 6 + :pushservice 1。
+     * 涵盖小米/华为/荣耀/OPPO/vivo/魅族 SDK + 京东长链 + AGConnect。
+     */
+    private static final String[] PUSH_KEYWORDS = {
+            // 京东自有推送 / 长链
+            "jingdong.jdpush_new",
+            "bundle.longlink.ipc.PushLongLinkService",
+            "jingdong.lib.push", "jd.lib.push",
+            "pushIntentService", "PushMessageReceiver", "MainProcReceiver",
+            "PushLogReceiver", "AlarmReceiver", "HWFenceService",
+            // 小米
+            "com.xiaomi.push", "com.xiaomi.mipush", "MIMessageCenterReceiver",
+            // 华为 / AGConnect
+            "com.huawei.hms.push", "com.huawei.agconnect",
+            "huawei.push", "HuaWeiService", "PushProvider", "HmsMsgService",
+            "HwAddrService", "HMSAgentActivity", "BridgeActivity",
+            // 荣耀
+            "com.hihonor.push", "MyHonorMsgService", "HonorA2AService",
+            // OPPO / 一加
+            "com.heytap.msp.push", "CompatibleDataMessageCallbackService",
+            "DataMessageCallbackService",
+            // vivo
+            "com.vivo.push", "PushMessageReceiverImpl",
+            // 魅族
+            "com.meizu", "MZMessageCenterReceiver", "MzPushSystemReceiver",
+            "MeizuPushReceiver"
+    };
+
+    /**
+     * 纯后台组件 —— 测量期零启动，拦截不影响首屏与用户主动功能。
+     * 崩溃上报 / 内存分析 / 日志；不包含 Tinker 补丁（补丁失败可能影响修复，归 DEFER）。
+     */
+    private static final String[] IDLE_BLOCK_KEYWORDS = {
+            "jdcrashreport", "CrashService", "RecoverActivity",
+            "heap_analysis", "HeapAnalysisService", "com.kwai.koom",
+            "jdupgrade.inner.ui", "jlog", "LogX", "LogXFileProvider"
+    };
+
+    /**
+     * 延迟清单 —— 非首屏、可能有用户价值，超时补发防止永久丢失。
+     * 覆盖 manto 小程序、widget 小组件、dong 沙箱、Tinker 补丁、安全相关进程。
      */
     private static final String[] DEFER_KEYWORDS = {
-            // :jdpush
-            "bundle.longlink.ipc.PushLongLinkService",
-            "jingdong.jdpush_new.JDSPushService",
-            "com.xiaomi.push.service.XMPushService",
-            "com.xiaomi.push.service.XMJobService",
-            "com.xiaomi.push.service.receivers.PingReceiver",
-            "jingdong.jdpush_new.receiver.AlarmReceiver",
-            "jingdong.mall.smart.HWFenceService",
             // :mantoProcess
             "MantoMPReceiverSingleProcess",
             "BackgroundAudioServiceSingleProcess",
             "MantoActivitySingleProcess",
-            // :widgetProcess
+            // :widgetProcess（注意 MediaService 系统触发，App 侧未必拦得到）
             "bundle.jdattract.service.MediaService",
             "bundle.jdattract.tileService.JdTile",
             "nova.home.service.AuthService",
             "jdattract.widget.broadcast.StartPushReceiver",
-            "common.jdattract.broadcast.WidgetProcessReceiver"
+            "common.jdattract.broadcast.WidgetProcessReceiver",
+            // :patch / 补丁结果
+            "TinkerPatchService", "SampleResultService", "DefaultTinkerResultService",
+            "ChappieResultService",
+            // 沙箱 / 安全（20× dong_process + safe / SafeBox）
+            "DongChildProcessService", "SafeService", "SafeBoxAppLocationForegroundService"
     };
 
-    private static final Set<String> KEYWORD_SET =
-            new HashSet<>(Arrays.asList(DEFER_KEYWORDS));
+    private static final Set<String> PUSH_SET = new HashSet<>(Arrays.asList(PUSH_KEYWORDS));
+    private static final Set<String> IDLE_SET = new HashSet<>(Arrays.asList(IDLE_BLOCK_KEYWORDS));
+    private static final Set<String> DEFER_SET = new HashSet<>(Arrays.asList(DEFER_KEYWORDS));
 
-    private static final String[] NEVER_DEFER = {
+    /**
+     * 绝对放行 —— 即使命中上面的清单也不拦。
+     * 主进程 Activity / 登录支付 /  Provider 初始化 / 安全模式修复。
+     */
+    private static final String[] NEVER = {
             "MainFrameActivity",
             "SafeModeFixActivity",
-            "TinkerPatchService",
-            "RecoverActivity",
-            "LoginActivity",
-            "Pay"
+            "LoginActivity", "PayActivity", "Payment",
+            "androidx.startup", "ProcessLifecycleInitializer",
+            "EmojiCompatInitializer", "ProfileInstallerInitializer",
+            "JDPayProcessWarmProvider"
     };
 
     private Rules() {
     }
 
-    /**只处理京东自身、且命中延迟清单的显式组件；隐式 Intent 一律放行。*/
-    static boolean shouldDefer(Intent intent) {
+    /**只处理京东自身、显式组件；隐式 Intent、外部包一律放行。*/
+    private static String targetClass(Intent intent) {
         if (intent == null) {
-            return false;
+            return null;
         }
         ComponentName cn = intent.getComponent();
         if (cn == null) {
-            return false;
+            return null;
         }
         String cls = cn.getClassName();
         if (cls == null || cls.isEmpty()) {
-            return false;
+            return null;
         }
         String pkg = cn.getPackageName();
         if (pkg != null && !TARGET.equals(pkg) && !pkg.startsWith(TARGET)) {
-            return false;
+            return null;
         }
-        for (String never : NEVER_DEFER) {
-            if (cls.contains(never)) {
-                return false;
-            }
-        }
-        for (String keyword : KEYWORD_SET) {
-            if (cls.contains(keyword)) {
+        return cls;
+    }
+
+    private static boolean containsAny(String cls, Set<String> set) {
+        for (String k : set) {
+            if (cls.contains(k)) {
                 return true;
             }
         }
         return false;
     }
 
-    /**用户主动点击触发的调用立即放行，不进入延迟队列。*/
+    /**
+     * 三态决策。用户主动点击触发一律放行（不阻断用户主动功能）。
+     */
+    static Decision decide(Intent intent, boolean blockPush, boolean blockIdle) {
+        String cls = targetClass(intent);
+        if (cls == null) {
+            return Decision.ALLOW;
+        }
+        if (Rules.isUserTriggered()) {
+            return Decision.ALLOW;
+        }
+        for (String never : NEVER) {
+            if (cls.contains(never)) {
+                return Decision.ALLOW;
+            }
+        }
+        if (blockPush && containsAny(cls, PUSH_SET)) {
+            return Decision.BLOCK;
+        }
+        if (blockIdle && containsAny(cls, IDLE_SET)) {
+            return Decision.BLOCK;
+        }
+        if (containsAny(cls, DEFER_SET)) {
+            return Decision.DEFER;
+        }
+        return Decision.ALLOW;
+    }
+
+    /**用户主动点击触发的调用立即放行，不进入延迟/拦截逻辑。*/
     static boolean isUserTriggered() {
         StackTraceElement[] stack = Thread.currentThread().getStackTrace();
         for (StackTraceElement e : stack) {
@@ -119,7 +193,7 @@ public final class Rules {
     }
 
     static String shortName(Intent intent) {
-        ComponentName cn = intent.getComponent();
+        ComponentName cn = intent == null ? null : intent.getComponent();
         if (cn == null) {
             return "<implicit>";
         }
