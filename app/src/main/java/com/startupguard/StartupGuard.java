@@ -4,9 +4,11 @@ import android.app.Application;
 import android.content.ContentProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.ProviderInfo;
 import android.os.Build;
+import android.os.UserHandle;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -50,10 +52,11 @@ public final class StartupGuard {
                             appContext = ctx.getApplicationContext();
                             loadFailCount(appContext);
                             loadSwitches(appContext);
-                            StartupQueue.get().startProtection(Rules.PROTECTION_MS);
-                            XposedBridge.log(Rules.TAG + " protection "
-                                    + Rules.PROTECTION_MS + "ms from " + lp.processName
-                                    + " blockPush=" + blockPush + " blockIdle=" + blockIdle);
+                            if (StartupQueue.get().startProtection(Rules.PROTECTION_MS)) {
+                                XposedBridge.log(Rules.TAG + " protection "
+                                        + Rules.PROTECTION_MS + "ms from " + lp.processName
+                                        + " blockPush=" + blockPush + " blockIdle=" + blockIdle);
+                            }
                         } catch (Throwable t) {
                             noteFailure(t);
                         }
@@ -78,6 +81,46 @@ public final class StartupGuard {
         }
         XposedHelpers.findAndHookMethod(impl, "sendBroadcast", Intent.class,
                 new StartHook(StartupQueue.SEND_BROADCAST));
+
+        // 长链服务可能被 bind 而非 start 拉起；bind 无法无损重放，只对命中推送/后台清单的做 BLOCK。
+        try {
+            XposedHelpers.findAndHookMethod(impl, "bindService", Intent.class,
+                    ServiceConnection.class, int.class, new BindHook());
+        } catch (Throwable t) {
+            XposedBridge.log(Rules.TAG + " bindService hook failed: " + t);
+        }
+
+        try {
+            XposedHelpers.findAndHookMethod(impl, "startServiceAsUser", Intent.class,
+                    UserHandle.class, new StartHook(StartupQueue.START_SERVICE));
+        } catch (Throwable ignored) {
+            // 部分 ROM 隐藏该重载；缺失不影响 startService 主路径。
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                XposedHelpers.findAndHookMethod(impl, "startForegroundServiceAsUser", Intent.class,
+                        UserHandle.class, new StartHook(StartupQueue.START_FOREGROUND_SERVICE));
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static final class BindHook extends XC_MethodHook {
+        @Override
+        protected void beforeHookedMethod(MethodHookParam param) {
+            try {
+                Intent intent = (Intent) param.args[0];
+                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle);
+                if (decision == Rules.Decision.BLOCK && !StartupQueue.get().isDisabled()) {
+                    StartupQueue.get().countBlocked(intent);
+                    param.setResult(false);
+                    return;
+                }
+                // DEFER 的 bind 缺少连接与 flags，无法可靠重放，一律放行（fail-open）。
+            } catch (Throwable t) {
+                noteFailure(t);
+            }
+        }
     }
 
     private static final class StartHook extends XC_MethodHook {

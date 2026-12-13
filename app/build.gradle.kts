@@ -10,8 +10,8 @@ android {
         applicationId = "com.startupguard"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0-aggressive"
+        versionCode = 3
+        versionName = "0.3.0-aggressive"
     }
 
     buildTypes {

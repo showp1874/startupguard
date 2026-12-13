@@ -47,9 +47,9 @@ public final class StartupQueue {
     }
 
     /**在 Application.onCreate 后调用；京东会多次调用 Application.onCreate，需去重。*/
-    void startProtection(final int windowMs) {
+    boolean startProtection(final int windowMs) {
         if (protectionScheduled) {
-            return;
+            return false;
         }
         protectionScheduled = true;
         protectionUntil = System.currentTimeMillis() + windowMs;
@@ -63,6 +63,7 @@ public final class StartupQueue {
                 }
             }
         }, windowMs);
+        return true;
     }
 
     void setDisabled(boolean value) {

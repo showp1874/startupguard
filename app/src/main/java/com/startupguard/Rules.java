@@ -45,7 +45,7 @@ public final class Rules {
     private static final String[] PUSH_KEYWORDS = {
             // 京东自有推送 / 长链
             "jingdong.jdpush_new",
-            "bundle.longlink.ipc.PushLongLinkService",
+            "bundle.longlink.ipc.PushLongLinkService", "PushLongLinkService",
             "jingdong.lib.push", "jd.lib.push",
             "pushIntentService", "PushMessageReceiver", "MainProcReceiver",
             "PushLogReceiver", "AlarmReceiver", "HWFenceService",
@@ -139,6 +139,19 @@ public final class Rules {
         return cls;
     }
 
+    /**BLOCK 决策同时匹配显式类名和 Intent action；DEFER 仍只认显式组件。*/
+    private static String matchKey(Intent intent) {
+        if (intent == null) {
+            return null;
+        }
+        String cls = targetClass(intent);
+        String action = intent.getAction();
+        if (cls == null) {
+            return action;
+        }
+        return action == null ? cls : cls + " " + action;
+    }
+
     private static boolean containsAny(String cls, Set<String> set) {
         for (String k : set) {
             if (cls.contains(k)) {
@@ -153,24 +166,27 @@ public final class Rules {
      */
     static Decision decide(Intent intent, boolean blockPush, boolean blockIdle) {
         String cls = targetClass(intent);
-        if (cls == null) {
+        String match = matchKey(intent);
+        if (match == null) {
             return Decision.ALLOW;
         }
         if (Rules.isUserTriggered()) {
             return Decision.ALLOW;
         }
-        for (String never : NEVER) {
-            if (cls.contains(never)) {
-                return Decision.ALLOW;
+        if (cls != null) {
+            for (String never : NEVER) {
+                if (cls.contains(never)) {
+                    return Decision.ALLOW;
+                }
             }
         }
-        if (blockPush && containsAny(cls, PUSH_SET)) {
+        if (blockPush && containsAny(match, PUSH_SET)) {
             return Decision.BLOCK;
         }
-        if (blockIdle && containsAny(cls, IDLE_SET)) {
+        if (blockIdle && containsAny(match, IDLE_SET)) {
             return Decision.BLOCK;
         }
-        if (containsAny(cls, DEFER_SET)) {
+        if (cls != null && containsAny(cls, DEFER_SET)) {
             return Decision.DEFER;
         }
         return Decision.ALLOW;
