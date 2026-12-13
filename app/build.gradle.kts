@@ -8,7 +8,7 @@ android {
 
     signingConfigs {
         create("guard") {
-            storeFile = file("keystore/startupguard.p12")
+            storeFile = rootProject.file("keystore/startupguard.p12")
             storePassword = "startupguard"
             keyAlias = "startupguard"
             keyPassword = "startupguard"
