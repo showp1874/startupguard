@@ -17,7 +17,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("StartupGuard 0.5.0-multi");
+        setTitle("StartupGuard 0.6.0-release");
 
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
@@ -51,7 +51,7 @@ public class SettingsActivity extends Activity {
         add("验证日志", "adb logcat | grep " + Rules.TAG);
         add("实测基线", "京东 16.2.50 冷启动中位约 846ms；支付宝 12.12.62.8000 中位约 563ms，"
                 + "两者非必要子进程均在首帧之后出现。");
-        add("提示", "测试版：Provider 只计时不拦截；改开关后重启对应 App 生效。");
+        add("提示", "正式版：Provider 只计时不拦截；改开关后重启对应 App 生效。");
     }
 
     private void add(String title, String body) {
