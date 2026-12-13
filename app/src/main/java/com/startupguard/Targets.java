@@ -1,0 +1,128 @@
+package com.startupguard;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 目标注册表：加新 App 只需在此 add() 一条 TargetConfig，框架代码不动。
+ *
+ * 规则关键字来源：
+ *   京东 —— 2026-12-12/13 对 com.jingdong.app.mall 16.2.50 的实测，原样搬迁。
+ *   支付宝 —— 2026-12-13 对 com.eg.android.AlipayGphone 12.12.62.8000 的实测
+ *             （ali_manifest.xml 进程类名 + 冷启动基线 + kill 验证）。
+ */
+public final class Targets {
+
+    private static final Map<String, TargetConfig> BY_PACKAGE = build();
+
+    private Targets() {
+    }
+
+    public static TargetConfig forPackage(String pkg) {
+        return pkg == null ? null : BY_PACKAGE.get(pkg);
+    }
+
+    public static Map<String, TargetConfig> all() {
+        return Collections.unmodifiableMap(BY_PACKAGE);
+    }
+
+    private static Map<String, TargetConfig> build() {
+        Map<String, TargetConfig> m = new LinkedHashMap<>();
+        m.put(JD.packageName, JD);
+        m.put(ALIPAY.packageName, ALIPAY);
+        return m;
+    }
+
+    // ---------------- 京东（行为与 0.4.1 完全一致，不做任何规则改动）----------------
+    private static final TargetConfig JD = TargetConfig
+            .builder("com.jingdong.app.mall", "京东")
+            .push(
+                    "jingdong.jdpush_new",
+                    "bundle.longlink.ipc.PushLongLinkService", "PushLongLinkService",
+                    "jingdong.lib.push", "jd.lib.push",
+                    "pushIntentService", "PushMessageReceiver", "MainProcReceiver",
+                    "PushLogReceiver", "AlarmReceiver", "HWFenceService",
+                    "com.xiaomi.push", "com.xiaomi.mipush", "MIMessageCenterReceiver",
+                    "com.huawei.hms.push", "com.huawei.agconnect",
+                    "huawei.push", "HuaWeiService", "PushProvider", "HmsMsgService",
+                    "HwAddrService", "HMSAgentActivity", "BridgeActivity",
+                    "com.hihonor.push", "MyHonorMsgService", "HonorA2AService",
+                    "com.heytap.msp.push", "CompatibleDataMessageCallbackService",
+                    "DataMessageCallbackService",
+                    "com.vivo.push", "PushMessageReceiverImpl",
+                    "com.meizu", "MZMessageCenterReceiver", "MzPushSystemReceiver",
+                    "MeizuPushReceiver"
+            )
+            .idle(
+                    "jdcrashreport", "CrashService", "RecoverActivity",
+                    "heap_analysis", "HeapAnalysisService", "com.kwai.koom",
+                    "jdupgrade.inner.ui", "jlog", "LogX", "LogXFileProvider"
+            )
+            .unused(
+                    "MantoMPReceiverSingleProcess",
+                    "BackgroundAudioServiceSingleProcess",
+                    "MantoActivitySingleProcess",
+                    "bundle.jdattract.service.MediaService",
+                    "bundle.jdattract.tileService.JdTile",
+                    "nova.home.service.AuthService",
+                    "jdattract.widget.broadcast.StartPushReceiver",
+                    "common.jdattract.broadcast.WidgetProcessReceiver"
+            )
+            .defer(
+                    "TinkerPatchService", "SampleResultService", "DefaultTinkerResultService",
+                    "ChappieResultService",
+                    "DongChildProcessService", "SafeService", "SafeBoxAppLocationForegroundService"
+            )
+            .never(
+                    "MainFrameActivity", "SafeModeFixActivity",
+                    "LoginActivity", "PayActivity", "Payment",
+                    "androidx.startup", "ProcessLifecycleInitializer",
+                    "EmojiCompatInitializer", "ProfileInstallerInitializer",
+                    "JDPayProcessWarmProvider"
+            )
+            .defaults(true, true, true)
+            .protectionMs(12000)
+            .build();
+
+    // ---------------- 支付宝（极保守：只拦推送与日志/工具后台，排除支付/登录/风控/语音播报/计步）----------------
+    // 实测：:push 被 kill 30 次每次 1.6s 复活（须源头 hook）；:tools kill 后不复活。
+    // 子进程均在首帧之后出现 → 只降后台负载，不影响打开速度。
+    private static final TargetConfig ALIPAY = TargetConfig
+            .builder("com.eg.android.AlipayGphone", "支付宝")
+            .push(
+                    // :push 进程 —— 推送 SDK 与厂商通道
+                    "com.alipay.pushsdk.", "alipay.mobile.rome.pushservice.direct",
+                    "com.xiaomi.push.service", "com.xiaomi.mipush.sdk",
+                    "com.huawei.hms.push", "com.hihonor.push",
+                    "com.heytap.msp.push", "com.vivo.push.sdk", "com.meizu.push",
+                    "XiaoMiMsgReceiver", "MeizuPushReceiver", "HuaweiPushService",
+                    "HonorPushService", "OPPOPushService", "OPPOQPushService",
+                    "VivoPushReceiver", "PushJobService", "PushMessageHandler",
+                    "MessageHandleService", "PingReceiver", "XMJobService"
+            )
+            .idle(
+                    // :tools 进程 —— 日志 / drilling / 动态发布 / RestartApp（dexopt 排除）
+                    "LogServiceInToolsProcess", "LogReceiverInToolsProcess",
+                    "DrillingServiceInToolsProcess", "DynamicReleaseRequestService",
+                    "SyncConfigReceiver", "RestartApp$Zygote",
+                    "LogServiceInPushProcess", "LogServiceInWidgetProcess",
+                    "ClientMonitorService", "ClientMonitorWakeupReceiver"
+            )
+            .unused()   // widgetProvider 含支付码组件，保守不拦
+            .defer()    // 支付宝无需要延迟补发的已验证组件
+            .never(
+                    // 资金安全：支付 / 登录 / 收银台 / 风控 / 安全 / 沙箱
+                    "Cashier", "cashier", "PayActivity", "Payment", "pay.",
+                    "AliAuthLogin", "alipay.user.mobile.login", "LoginActivity", "Register",
+                    "ANTSPProvider", "antsp", "FortressService", "fortress",
+                    "Security", "security", "Risk", "risk",
+                    "sandboxed", "gpu_process", "sandboxed_privilege_process",
+                    // 有用户价值：语音播报（到账提醒）、计步、dexopt
+                    "VoiceHelper", "VoiceNgFg", "voicebroadcast", "VbcWork", "VbcScan",
+                    "StepSPProvider", "stepcounter", "DexOptService", "DynamicRelease"
+            )
+            .defaults(true, true, false)
+            .protectionMs(12000)
+            .build();
+}

@@ -3,5 +3,6 @@
     <string name="app_name">StartupGuard</string>
     <string-array name="xposed_scope">
         <item>com.jingdong.app.mall</item>
+        <item>com.eg.android.AlipayGphone</item>
     </string-array>
 </resources>

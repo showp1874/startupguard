@@ -15,11 +15,13 @@ import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
-/**Installs all hooks. Every hook fails open: an exception never blocks JD.*/
+/**Installs all hooks. Every hook fails open: an exception never blocks the target app.*/
 public final class StartupGuard {
 
     private static Context appContext;
     private static volatile boolean installed;
+    // 当前进程所属目标配置，由 XposedInit 按包名注入。进程间 static 天然隔离。
+    private static volatile TargetConfig cfg;
     private static volatile boolean blockPush = true;
     private static volatile boolean blockIdle = true;
     private static volatile boolean blockUnused = true;
@@ -27,20 +29,21 @@ public final class StartupGuard {
     private StartupGuard() {
     }
 
-    static void install(final XC_LoadPackage.LoadPackageParam lp) {
-        if (installed || lp == null || lp.classLoader == null) {
+    static void install(final XC_LoadPackage.LoadPackageParam lp, TargetConfig target) {
+        if (installed || lp == null || lp.classLoader == null || target == null) {
             return;
         }
         installed = true;
+        cfg = target;
 
-        XposedBridge.log(Rules.TAG + " installing into " + lp.processName
-                + " api=" + Build.VERSION.SDK_INT);
+        XposedBridge.log(Rules.TAG + " installing [" + cfg.label + "] into "
+                + lp.processName + " api=" + Build.VERSION.SDK_INT);
 
         hookApplication(lp);
         hookContextImpl(lp);
         hookProviderTiming(lp);
 
-        XposedBridge.log(Rules.TAG + " installed into " + lp.processName);
+        XposedBridge.log(Rules.TAG + " installed [" + cfg.label + "] into " + lp.processName);
     }
 
     private static void hookApplication(XC_LoadPackage.LoadPackageParam lp) {
@@ -53,9 +56,9 @@ public final class StartupGuard {
                             appContext = ctx.getApplicationContext();
                             loadFailCount(appContext);
                             loadSwitches(appContext);
-                            if (StartupQueue.get().startProtection(Rules.PROTECTION_MS)) {
-                                XposedBridge.log(Rules.TAG + " protection "
-                                        + Rules.PROTECTION_MS + "ms from " + lp.processName
+                            if (StartupQueue.get().startProtection(cfg.protectionMs)) {
+                                XposedBridge.log(Rules.TAG + " [" + cfg.label + "] protection "
+                                        + cfg.protectionMs + "ms from " + lp.processName
                                         + " blockPush=" + blockPush + " blockIdle=" + blockIdle
                                         + " blockUnused=" + blockUnused);
                             }
@@ -112,7 +115,7 @@ public final class StartupGuard {
         protected void beforeHookedMethod(MethodHookParam param) {
             try {
                 Intent intent = (Intent) param.args[0];
-                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle, blockUnused);
+                Rules.Decision decision = Rules.decide(intent, cfg, blockPush, blockIdle, blockUnused);
                 if (decision == Rules.Decision.BLOCK && !StartupQueue.get().isDisabled()) {
                     StartupQueue.get().countBlocked(intent);
                     param.setResult(false);
@@ -136,7 +139,7 @@ public final class StartupGuard {
         protected void beforeHookedMethod(MethodHookParam param) {
             try {
                 Intent intent = (Intent) param.args[0];
-                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle, blockUnused);
+                Rules.Decision decision = Rules.decide(intent, cfg, blockPush, blockIdle, blockUnused);
                 if (decision == Rules.Decision.BLOCK) {
                     if (!StartupQueue.get().isDisabled()) {
                         StartupQueue.get().countBlocked(intent);
@@ -189,7 +192,7 @@ public final class StartupGuard {
             return;
         }
         try {
-            SharedPreferences sp = ctx.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
+            SharedPreferences sp = ctx.getSharedPreferences(cfg.prefsName, Context.MODE_PRIVATE);
             int fails = sp.getInt(Rules.KEY_FAILS, 0);
             if (fails >= Rules.MAX_FAILS) {
                 StartupQueue.get().setDisabled(true);
@@ -203,16 +206,16 @@ public final class StartupGuard {
         }
     }
 
-    /**两个开关默认开（推送默认关闭 + 后台默认拦截），写入 SharedPreferences 可覆盖。*/
+    /**开关默认值来自各目标的 TargetConfig，按包名隔离存储，可写 SharedPreferences 覆盖。*/
     private static void loadSwitches(Context ctx) {
-        if (ctx == null) {
+        if (ctx == null || cfg == null) {
             return;
         }
         try {
-            SharedPreferences sp = ctx.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
-            blockPush = sp.getBoolean(Rules.KEY_BLOCK_PUSH, true);
-            blockIdle = sp.getBoolean(Rules.KEY_BLOCK_IDLE, true);
-            blockUnused = sp.getBoolean(Rules.KEY_BLOCK_UNUSED, true);
+            SharedPreferences sp = ctx.getSharedPreferences(cfg.prefsName, Context.MODE_PRIVATE);
+            blockPush = sp.getBoolean(Rules.KEY_BLOCK_PUSH, cfg.defaultBlockPush);
+            blockIdle = sp.getBoolean(Rules.KEY_BLOCK_IDLE, cfg.defaultBlockIdle);
+            blockUnused = sp.getBoolean(Rules.KEY_BLOCK_UNUSED, cfg.defaultBlockUnused);
         } catch (Throwable t) {
             noteFailure(t);
         }
@@ -225,13 +228,14 @@ public final class StartupGuard {
             return;
         }
         try {
-            SharedPreferences sp = ctx.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
+            String prefs = cfg != null ? cfg.prefsName : "startupguard_prefs_default";
+            SharedPreferences sp = ctx.getSharedPreferences(prefs, Context.MODE_PRIVATE);
             int fails = sp.getInt(Rules.KEY_FAILS, 0) + 1;
             sp.edit().putInt(Rules.KEY_FAILS, fails).apply();
             if (fails >= Rules.MAX_FAILS) {
                 StartupQueue.get().setDisabled(true);
                 XposedBridge.log(Rules.TAG + " fail count " + fails
-                        + ", defer disabled to protect JD");
+                        + ", defer disabled to protect target");
             }
         } catch (Throwable ignored) {
             XposedBridge.log(Rules.TAG + " cannot persist fail count: " + ignored);

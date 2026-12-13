@@ -7,6 +7,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.Map;
+
 /**Read-only info screen. Test build has no cross-process config switch.*/
 public class SettingsActivity extends Activity {
 
@@ -15,7 +17,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("StartupGuard 0.4.1-docfix");
+        setTitle("StartupGuard 0.5.0-multi");
 
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
@@ -25,26 +27,31 @@ public class SettingsActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        add("目标应用", Rules.TARGET + "  (LSPosed 作用域只需勾选京东)");
-        add("策略（激进版）", "三态决策：推送、纯后台、manto 小程序与桌面组件直接拦截不补发；"
-                + "dong 沙箱/Tinker 补丁/安全组件延后 " + Rules.PROTECTION_MS + "ms 后补发；"
-                + "用户点击触发立即放行。");
-        add("默认关闭推送", "小米/华为/荣耀/OPPO/vivo/魅族 + 京东长链 + AGConnect 共约 38 个组件，"
-                + "默认拦截，通知将不再弹出（可在 SharedPreferences 把 block_push 设为 false 恢复）。");
-        add("拦截纯后台", "崩溃上报 / 内存分析 / 日志组件默认拦截（block_idle 可关闭）。");
-        add("默认关闭小程序/桌面组件", "manto 小程序与桌面小组件相关服务/广播默认拦截、不补发"
-                + "（block_unused=false 可恢复）。用户主动点击触发仍放行。");
-        add("不会拦截", "主进程、Activity 启动、ContentProvider（只计时）、登录/支付、"
-                + "SafeMode 修复、前台服务、用户点击触发的调用。");
-        add("已知边界", "实测 0.4.0 BLOCK WidgetProcessReceiver 后，widgetProcess 已不再创建；"
-                + "仍可能有系统 caller 直接拉起的组件绕过 App 侧 hook。"
-                + "本模块不会 hook system_server，避免进程创建返回值被破坏导致系统崩溃。");
-        add("回滚", "模块 hook 连续异常 3 次后自动关闭延迟逻辑；正常启动一次衰减一次计数。");
-        add("验证日志", "adb logcat -s " + Rules.TAG);
-        add("实测基线", "京东 16.2.50 冷启动 TotalTime 6 次中位数 846ms；"
-                + "主进程 922ms、widgetProcess 4367ms、jdpush 5560ms、mantoProcess 7951ms。");
-        add("提示", "这是测试版：Provider 只计时不拦截；三个开关（block_push/block_idle/block_unused）"
-                + "默认全开，改 SharedPreferences 后重启京东生效。");
+        add("多目标架构", "一个 APK 支持多个 App；每个目标独立规则集/开关/保护窗口。"
+                + "LSPosed 作用域勾选下方所有需要生效的包。");
+        for (Map.Entry<String, TargetConfig> e : Targets.all().entrySet()) {
+            TargetConfig t = e.getValue();
+            add("目标：" + t.label, t.packageName
+                    + "\n推送规则 " + t.pushSet.size() + " 条 / 后台 " + t.idleSet.size()
+                    + " 条 / 未用组件 " + t.unusedSet.size() + " 条 / 延迟 " + t.deferSet.size() + " 条"
+                    + "\n白名单 " + t.neverSet.size() + " 条（支付/登录/风控绝对放行）"
+                    + "\n保护窗口 " + t.protectionMs + "ms，默认开关 push=" + t.defaultBlockPush
+                    + " idle=" + t.defaultBlockIdle + " unused=" + t.defaultBlockUnused
+                    + "\n开关存储：" + t.prefsName);
+        }
+        add("扩展方式", "加新 App 只需在 Targets 注册表 add 一条 TargetConfig，框架代码不动。");
+        add("三态策略", "BLOCK=直接拦截不补发；DEFER=保护窗口后补发；"
+                + "ALLOW=主进程/Activity/Provider/登录支付/用户点击触发。");
+        add("不会拦截", "主进程、Activity 启动、ContentProvider（只计时）、登录/支付/收银台/风控、"
+                + "语音播报、计步、SafeMode 修复、用户点击触发的调用。");
+        add("已知边界", "有守护机制的子进程须在启动源头 hook 才有效；"
+                + "本模块不 hook system_server，避免破坏进程创建返回值导致系统崩溃。");
+        add("回滚", "hook 连续异常 3 次自动关闭延迟逻辑（每个目标独立计数，正常启动一次衰减一次）；"
+                + "也可把对应 prefs 的 block_push/block_idle/block_unused 设为 false。");
+        add("验证日志", "adb logcat | grep " + Rules.TAG);
+        add("实测基线", "京东 16.2.50 冷启动中位约 846ms；支付宝 12.12.62.8000 中位约 563ms，"
+                + "两者非必要子进程均在首帧之后出现。");
+        add("提示", "测试版：Provider 只计时不拦截；改开关后重启对应 App 生效。");
     }
 
     private void add(String title, String body) {

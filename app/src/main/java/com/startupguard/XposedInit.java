@@ -11,10 +11,12 @@ public class XposedInit implements IXposedHookLoadPackage {
         if (lpparam == null || lpparam.packageName == null) {
             return;
         }
-        if (!Rules.TARGET.equals(lpparam.packageName)) {
+        // 多目标：按包名查注册表，命中才注入；未命中一律放行。
+        TargetConfig cfg = Targets.forPackage(lpparam.packageName);
+        if (cfg == null) {
             return;
         }
-        XposedBridge.log(Rules.TAG + " target detected: " + lpparam.processName);
-        StartupGuard.install(lpparam);
+        XposedBridge.log(Rules.TAG + " target [" + cfg.label + "] detected: " + lpparam.processName);
+        StartupGuard.install(lpparam, cfg);
     }
 }
