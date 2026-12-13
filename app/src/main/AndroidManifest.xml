@@ -16,7 +16,7 @@
             android:value="StartupGuard: per-app start control (JD / Alipay / DingTalk), defer or block non-essential background components" />
         <meta-data
             android:name="xposedminversion"
-            android:value="82" />
+            android:value="102" />
         <meta-data
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />
