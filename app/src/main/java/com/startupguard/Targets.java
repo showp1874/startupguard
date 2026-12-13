@@ -111,7 +111,7 @@ public final class Targets {
             .defer()    // 支付宝无需要延迟补发的已验证组件
             .never(
                     // 资金安全：支付 / 登录 / 收银台 / 风控 / 安全 / 沙箱
-                    "Cashier", "cashier", "PayActivity", "Payment", "pay.",
+                    "Cashier", "cashier", "PayActivity", "Payment", ".pay.",
                     "AliAuthLogin", "alipay.user.mobile.login", "LoginActivity", "Register",
                     "ANTSPProvider", "antsp", "FortressService", "fortress",
                     "Security", "security", "Risk", "risk",
