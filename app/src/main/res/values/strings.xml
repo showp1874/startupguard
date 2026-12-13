@@ -4,5 +4,6 @@
     <string-array name="xposed_scope">
         <item>com.jingdong.app.mall</item>
         <item>com.eg.android.AlipayGphone</item>
+        <item>com.alibaba.android.rimet</item>
     </string-array>
 </resources>

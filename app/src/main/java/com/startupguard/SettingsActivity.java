@@ -17,7 +17,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("StartupGuard 0.6.0-release");
+        setTitle("StartupGuard 0.7.0-dingtalk");
 
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
@@ -49,8 +49,8 @@ public class SettingsActivity extends Activity {
         add("回滚", "hook 连续异常 3 次自动关闭延迟逻辑（每个目标独立计数，正常启动一次衰减一次）；"
                 + "也可把对应 prefs 的 block_push/block_idle/block_unused 设为 false。");
         add("验证日志", "adb logcat | grep " + Rules.TAG);
-        add("实测基线", "京东 16.2.50 冷启动中位约 846ms；支付宝 12.12.62.8000 中位约 563ms，"
-                + "两者非必要子进程均在首帧之后出现。");
+        add("实测基线", "京东 16.2.50 冷启动中位约 846ms；支付宝 12.12.62.8000 中位约 563ms；"
+                + "钉钉 9.0.17 静态盘点 1129 Activity/131 Service，非必要子进程均在首帧之后，只降后台负载。");
         add("提示", "正式版：Provider 只计时不拦截；改开关后重启对应 App 生效。");
     }
 

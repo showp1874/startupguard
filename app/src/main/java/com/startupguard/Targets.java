@@ -29,6 +29,7 @@ public final class Targets {
         Map<String, TargetConfig> m = new LinkedHashMap<>();
         m.put(JD.packageName, JD);
         m.put(ALIPAY.packageName, ALIPAY);
+        m.put(DINGTALK.packageName, DINGTALK);
         return m;
     }
 
@@ -124,7 +125,57 @@ public final class Targets {
             .protectionMs(12000)
             .build();
 
-    // 必须在 JD / ALIPAY 之后声明：Java 按源码顺序初始化静态字段，
-    // build() 依赖这两个常量已构建完成，否则读到 null（0.5.0 曾因此 NPE 全量失效）。
+    // ---------------- 钉钉（9.0.17，复用支付宝 quinox/nebula 架构 + 自有 laiwang 推送）----------------
+    // 实测 dt_manifest.xml：1129 Activity / 131 Service / 47 Receiver / 26 Provider。
+    // 独立进程：:push(PushCoreService+AmnetService)、:pushservice(小米/华为厂商通道)、
+    //   :channel(阿里 analytics)、:tools(日志)、:lite1-5(nebula 小程序)、:mcs(会议 OWT)、
+    //   :gpu_process/:normal_render_proc0/:isolate_render_proc0(小程序渲染沙箱)、
+    //   :heap_analysis、:dex2oat、:rklite(若琪)、:reboot。均首帧之后，只降后台负载。
+    // 敏感面：内置支付宝支付码(wallet.paycode)/登录(user.login)/无线安全(wireless.security)/考勤定位。
+    private static final TargetConfig DINGTALK = TargetConfig
+            .builder("com.alibaba.android.rimet", "钉钉")
+            .push(
+                    // :push 自有长链（laiwang 协议）+ amnet + 厂商通道（主进程与 :pushservice）
+                    "com.laiwang.protocol.multiprocess", "PushCoreService", "PushInfoProvider",
+                    "com.alipay.mobile.common.amnet", "AmnetService", "AmnetMainProcService",
+                    "com.xiaomi.push", "com.xiaomi.mipush", "PushMessageHandler", "MessageHandleService",
+                    "XiaomiPushReceiver", "PingReceiver", "XMJobService", "NetworkStatusReceiver",
+                    "com.huawei.hms.push", "com.huawei.android.pushagent", "HmsMsgService", "HmsPushService",
+                    "PushMsgReceiver", "PushBootReceiver", "PushProvider",
+                    "com.hihonor.push", "HonorPushService",
+                    "com.heytap.msp.push", "OPPOPushService", "OPPOPushEnhancedService",
+                    "DataMessageReceivingService",
+                    "com.vivo.push", "CommandClientService", "VivoPushReceiver",
+                    "com.meizu", "MeizuPushReceiver", "MzPushSystemReceiver",
+                    "com.alibaba.laiwang.xpn", "XiaomiMsgReceiver", "HuaweiPushService"
+            )
+            .idle(
+                    // :channel analytics + :tools/主进程日志 + OOM/同步后台
+                    "com.alibaba.analytics", "AnalyticsService",
+                    "ChannelLoggerService", "ToolsProcessLoggerService", "MainProcessLoggerService",
+                    "LogServiceInMainProcess", "LogServiceInPushProcess", "LogServiceIn",
+                    "HeapAnalysisService", "Dex2OatService", "SyncService", "AuthenticatorService",
+                    "LinkTransactionService", "DDServiceManageImpl", "ClientMonitorService"
+            )
+            .unused()   // :lite1-5(nebula 小程序) / :mcs(会议) 含用户主动功能，保守默认不拦
+            .defer()    // 无已验证需延迟补发的组件
+            .never(
+                    // 启动与隐私政策（首次启动必须通过）
+                    "LaunchHomeActivity", "PrivacyPolicyActivity", "PreloadActivity",
+                    // 资金/登录/安全：支付码、钱包、支付宝设置、登录注册、无线安全、账号安全、人脸/指纹
+                    "wallet.paycode", "PayCode", "PaySelectDialogActivity", "AlipaySettingActivity",
+                    "redpackets", ".pay.", "PayActivity", "Payment",
+                    "user.login", "LoginActivity", "Register", "SignUp", "PhoneAuth", "VerifyPhone",
+                    "FaceLogin", "Fingerprint", "AccountSafe", "DigitalIdentityAuth",
+                    "wireless.security", "SecurityCenterActivity", "AuthGuideActivity",
+                    // 有用户价值：考勤/蓝牙打卡/扫码登录、dexopt
+                    "Attendance", "DexOptService", "FirebaseInitProvider", "androidx.startup"
+            )
+            .defaults(true, true, false)
+            .protectionMs(12000)
+            .build();
+
+    // 必须在 JD / ALIPAY / DINGTALK 之后声明：Java 按源码顺序初始化静态字段，
+    // build() 依赖这些常量已构建完成，否则读到 null（0.5.0 曾因此 NPE 全量失效）。
     private static final Map<String, TargetConfig> BY_PACKAGE = build();
 }
