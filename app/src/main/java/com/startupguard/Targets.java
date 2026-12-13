@@ -14,8 +14,6 @@ import java.util.Map;
  */
 public final class Targets {
 
-    private static final Map<String, TargetConfig> BY_PACKAGE = build();
-
     private Targets() {
     }
 
@@ -125,4 +123,8 @@ public final class Targets {
             .defaults(true, true, false)
             .protectionMs(12000)
             .build();
+
+    // 必须在 JD / ALIPAY 之后声明：Java 按源码顺序初始化静态字段，
+    // build() 依赖这两个常量已构建完成，否则读到 null（0.5.0 曾因此 NPE 全量失效）。
+    private static final Map<String, TargetConfig> BY_PACKAGE = build();
 }
