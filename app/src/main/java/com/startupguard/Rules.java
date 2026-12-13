@@ -28,6 +28,7 @@ public final class Rules {
     public static final String KEY_FAILS = "fail_count";
     public static final String KEY_BLOCK_PUSH = "block_push";
     public static final String KEY_BLOCK_IDLE = "block_idle";
+    public static final String KEY_BLOCK_UNUSED = "block_unused";
     public static final int MAX_FAILS = 3;
 
     /**保护窗口：覆盖实测最晚的 mantoProcess 7.951s，留余量到 12s。*/
@@ -78,20 +79,25 @@ public final class Rules {
     };
 
     /**
-     * 延迟清单 —— 非首屏、可能有用户价值，超时补发防止永久丢失。
-     * 覆盖 manto 小程序、widget 小组件、dong 沙箱、Tinker 补丁、安全相关进程。
+     * 用户确认日常完全用不到：manto 小程序 + 桌面小组件。
+     * 默认直接拦截、不补发；用户主动点击触发仍按 NEVER/isUserTriggered 放行。
      */
-    private static final String[] DEFER_KEYWORDS = {
-            // :mantoProcess
+    private static final String[] UNUSED_BLOCK_KEYWORDS = {
             "MantoMPReceiverSingleProcess",
             "BackgroundAudioServiceSingleProcess",
             "MantoActivitySingleProcess",
-            // :widgetProcess（注意 MediaService 系统触发，App 侧未必拦得到）
             "bundle.jdattract.service.MediaService",
             "bundle.jdattract.tileService.JdTile",
             "nova.home.service.AuthService",
             "jdattract.widget.broadcast.StartPushReceiver",
-            "common.jdattract.broadcast.WidgetProcessReceiver",
+            "common.jdattract.broadcast.WidgetProcessReceiver"
+    };
+
+    /**
+     * 延迟清单 —— 非首屏、可能有用户价值，超时补发防止永久丢失。
+     * 覆盖 Tinker 补丁、dong 沙箱、安全相关进程。
+     */
+    private static final String[] DEFER_KEYWORDS = {
             // :patch / 补丁结果
             "TinkerPatchService", "SampleResultService", "DefaultTinkerResultService",
             "ChappieResultService",
@@ -101,6 +107,7 @@ public final class Rules {
 
     private static final Set<String> PUSH_SET = new HashSet<>(Arrays.asList(PUSH_KEYWORDS));
     private static final Set<String> IDLE_SET = new HashSet<>(Arrays.asList(IDLE_BLOCK_KEYWORDS));
+    private static final Set<String> UNUSED_SET = new HashSet<>(Arrays.asList(UNUSED_BLOCK_KEYWORDS));
     private static final Set<String> DEFER_SET = new HashSet<>(Arrays.asList(DEFER_KEYWORDS));
 
     /**
@@ -164,7 +171,7 @@ public final class Rules {
     /**
      * 三态决策。用户主动点击触发一律放行（不阻断用户主动功能）。
      */
-    static Decision decide(Intent intent, boolean blockPush, boolean blockIdle) {
+    static Decision decide(Intent intent, boolean blockPush, boolean blockIdle, boolean blockUnused) {
         String cls = targetClass(intent);
         String match = matchKey(intent);
         if (match == null) {
@@ -184,6 +191,9 @@ public final class Rules {
             return Decision.BLOCK;
         }
         if (blockIdle && containsAny(match, IDLE_SET)) {
+            return Decision.BLOCK;
+        }
+        if (blockUnused && containsAny(match, UNUSED_SET)) {
             return Decision.BLOCK;
         }
         if (cls != null && containsAny(cls, DEFER_SET)) {

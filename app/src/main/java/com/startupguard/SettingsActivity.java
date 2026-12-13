@@ -15,7 +15,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("StartupGuard 0.2.0-aggressive");
+        setTitle("StartupGuard 0.4.0-aggressive");
 
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
@@ -32,6 +32,8 @@ public class SettingsActivity extends Activity {
         add("默认关闭推送", "小米/华为/荣耀/OPPO/vivo/魅族 + 京东长链 + AGConnect 共约 38 个组件，"
                 + "默认拦截，通知将不再弹出（可在 SharedPreferences 把 block_push 设为 false 恢复）。");
         add("拦截纯后台", "崩溃上报 / 内存分析 / 日志组件默认拦截（block_idle 可关闭）。");
+        add("默认关闭小程序/桌面组件", "manto 小程序与桌面小组件相关服务/广播默认拦截、不补发"
+                + "（block_unused=false 可恢复）。用户主动点击触发仍放行。");
         add("不会拦截", "主进程、Activity 启动、ContentProvider（只计时）、登录/支付、"
                 + "SafeMode 修复、前台服务、用户点击触发的调用。");
         add("已知边界", "widgetProcess 的 MediaService 由系统触发，App 侧 hook 可能拦不到。"

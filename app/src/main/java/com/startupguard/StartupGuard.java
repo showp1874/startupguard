@@ -22,6 +22,7 @@ public final class StartupGuard {
     private static volatile boolean installed;
     private static volatile boolean blockPush = true;
     private static volatile boolean blockIdle = true;
+    private static volatile boolean blockUnused = true;
 
     private StartupGuard() {
     }
@@ -55,7 +56,8 @@ public final class StartupGuard {
                             if (StartupQueue.get().startProtection(Rules.PROTECTION_MS)) {
                                 XposedBridge.log(Rules.TAG + " protection "
                                         + Rules.PROTECTION_MS + "ms from " + lp.processName
-                                        + " blockPush=" + blockPush + " blockIdle=" + blockIdle);
+                                        + " blockPush=" + blockPush + " blockIdle=" + blockIdle
+                                        + " blockUnused=" + blockUnused);
                             }
                         } catch (Throwable t) {
                             noteFailure(t);
@@ -110,7 +112,7 @@ public final class StartupGuard {
         protected void beforeHookedMethod(MethodHookParam param) {
             try {
                 Intent intent = (Intent) param.args[0];
-                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle);
+                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle, blockUnused);
                 if (decision == Rules.Decision.BLOCK && !StartupQueue.get().isDisabled()) {
                     StartupQueue.get().countBlocked(intent);
                     param.setResult(false);
@@ -134,7 +136,7 @@ public final class StartupGuard {
         protected void beforeHookedMethod(MethodHookParam param) {
             try {
                 Intent intent = (Intent) param.args[0];
-                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle);
+                Rules.Decision decision = Rules.decide(intent, blockPush, blockIdle, blockUnused);
                 if (decision == Rules.Decision.BLOCK) {
                     if (!StartupQueue.get().isDisabled()) {
                         StartupQueue.get().countBlocked(intent);
@@ -210,6 +212,7 @@ public final class StartupGuard {
             SharedPreferences sp = ctx.getSharedPreferences(Rules.PREFS, Context.MODE_PRIVATE);
             blockPush = sp.getBoolean(Rules.KEY_BLOCK_PUSH, true);
             blockIdle = sp.getBoolean(Rules.KEY_BLOCK_IDLE, true);
+            blockUnused = sp.getBoolean(Rules.KEY_BLOCK_UNUSED, true);
         } catch (Throwable t) {
             noteFailure(t);
         }
