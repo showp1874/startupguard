@@ -10,50 +10,80 @@ import android.content.pm.ProviderInfo;
 import android.os.Build;
 import android.os.UserHandle;
 
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedHelpers;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
+import io.github.libxposed.api.XposedInterface;
 
 /**
- * Installs all hooks. Every hook fails open: an exception never blocks the target app.
+ * Installs all hooks via libxposed API 102. Every hook fails open: an exception never blocks the target app.
  *
  * 借鉴 BOptimizer：install() 用 AtomicBoolean 保证幂等，整体失败时回滚标志位，
  * 允许框架重试；单阶段失败只记日志，不影响其它 hook。
+ *
+ * 与旧版 XposedBridge 的等价性：
+ *  - 旧 beforeHookedMethod + param.setResult(null) -> 新 intercept 直接 return 且不 proceed()；
+ *  - 旧 afterHookedMethod -> 新 intercept 先 chain.proceed() 再执行副作用，返回原结果；
+ *  - DEFER 补发靠 return null 不 proceed，语义与 setResult(null) 一致。
  */
 public final class StartupGuard extends TargetBase {
 
     private static Context appContext;
     private static final AtomicBoolean INSTALLING = new AtomicBoolean(false);
     private static volatile StartupGuard instance;
-    // 当前进程所属目标配置，由 XposedInit 按包名注入。进程间 static 天然隔离。
+    // 当前进程所属目标配置，由入口按包名注入。进程间 static 天然隔离。
     private static volatile TargetConfig cfg;
     private static volatile boolean blockPush = true;
     private static volatile boolean blockIdle = true;
     private static volatile boolean blockUnused = true;
+    private static volatile String processName = "?";
 
-    private StartupGuard(TargetConfig target) {
+    // onPackageLoaded 先于 onPackageReady；暂存本进程命中的配置，避免 ready 阶段再次查表。
+    private static final Map<String, TargetConfig> REMEMBERED = new ConcurrentHashMap<>();
+
+    private final XposedInterface xposed;
+
+    private StartupGuard(XposedInterface xposed, TargetConfig target) {
         super(target);
+        this.xposed = xposed;
     }
 
-    static void install(final XC_LoadPackage.LoadPackageParam lp, TargetConfig target) {
-        if (lp == null || lp.classLoader == null || target == null) {
+    static void remember(String pkg, TargetConfig target) {
+        if (pkg != null && target != null) {
+            REMEMBERED.put(pkg, target);
+        }
+    }
+
+    static TargetConfig takeRemembered(String pkg) {
+        return pkg == null ? null : REMEMBERED.remove(pkg);
+    }
+
+    static void install(ClassLoader classLoader, String proc, TargetConfig target) {
+        if (classLoader == null || target == null) {
+            return;
+        }
+        processName = proc;
+        // XposedModule 通过 attachFramework 注入框架接口；module 自身即 XposedInterface。
+        XposedInterface xposed = currentModule;
+        if (xposed == null) {
+            GuardLog.e(Rules.TAG + " install skipped: framework interface not attached");
             return;
         }
         if (!INSTALLING.compareAndSet(false, true)) {
             return;
         }
         try {
-            StartupGuard guard = new StartupGuard(target);
+            StartupGuard guard = new StartupGuard(xposed, target);
             instance = guard;
             cfg = target;
-            guard.log("installing into " + lp.processName + " api=" + Build.VERSION.SDK_INT
+            guard.log("installing into " + proc + " api=" + Build.VERSION.SDK_INT
                     + " fallbackTiers=primary/secondary/generic");
-            guard.safe("application", () -> guard.hookApplication(lp));
-            guard.safe("contextImpl", () -> guard.hookContextImpl(lp));
-            guard.safe("providerTiming", () -> guard.hookProviderTiming(lp));
-            guard.log("installed into " + lp.processName
+            guard.safe("application", () -> guard.hookApplication(classLoader));
+            guard.safe("contextImpl", () -> guard.hookContextImpl(classLoader));
+            guard.safe("providerTiming", () -> guard.hookProviderTiming(classLoader));
+            guard.log("installed into " + proc
                     + " blockPush=" + blockPush + " blockIdle=" + blockIdle
                     + " blockUnused=" + blockUnused);
         } catch (Throwable t) {
@@ -63,6 +93,13 @@ public final class StartupGuard extends TargetBase {
             cfg = null;
             GuardLog.e(Rules.TAG + " install failed, flag rolled back: " + t);
         }
+    }
+
+    // 由 ModuleMain 在 onModuleLoaded 里设置（此时框架已 attach）。
+    private static volatile XposedInterface currentModule;
+
+    static void setModule(XposedInterface module) {
+        currentModule = module;
     }
 
     private void safe(String stage, Runnable body) {
@@ -81,144 +118,160 @@ public final class StartupGuard extends TargetBase {
         return cfg;
     }
 
-    private void hookApplication(XC_LoadPackage.LoadPackageParam lp) {
-        XposedHelpers.findAndHookMethod(Application.class, "onCreate",
-                new XC_MethodHook() {
-                    @Override
-                    protected void afterHookedMethod(MethodHookParam param) {
-                        try {
-                            Context ctx = (Context) param.thisObject;
-                            appContext = ctx.getApplicationContext();
-                            loadFailCount(appContext);
-                            loadSwitches(appContext);
-                            if (StartupQueue.get().startProtection(cfg.protectionMs)) {
-                                log("protection " + cfg.protectionMs + "ms from "
-                                        + lp.processName + " blockPush=" + blockPush
-                                        + " blockIdle=" + blockIdle
-                                        + " blockUnused=" + blockUnused);
-                            }
-                        } catch (Throwable t) {
-                            noteFailure(t);
-                        }
-                    }
-                });
+    /**反射找方法；找不到返回 null，由调用方 fail-open。*/
+    private static Method method(Class<?> clazz, String name, Class<?>... params) {
+        try {
+            return clazz.getDeclaredMethod(name, params);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
-    private void hookContextImpl(XC_LoadPackage.LoadPackageParam lp) {
-        final Class<?> impl = XposedHelpers.findClass("android.app.ContextImpl", lp.classLoader);
-
-        XposedHelpers.findAndHookMethod(impl, "startService", Intent.class,
-                new StartHook(StartupQueue.START_SERVICE));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            XposedHelpers.findAndHookMethod(impl, "startForegroundService", Intent.class,
-                    new StartHook(StartupQueue.START_FOREGROUND_SERVICE));
+    private void hookApplication(ClassLoader cl) {
+        Method onCreate = method(Application.class, "onCreate");
+        if (onCreate == null) {
+            logError("Application.onCreate not found (fail-open)");
+            return;
         }
-        XposedHelpers.findAndHookMethod(impl, "sendBroadcast", Intent.class,
-                new StartHook(StartupQueue.SEND_BROADCAST));
+        xposed.hook(onCreate).intercept(chain -> {
+            Object result = chain.proceed(); // afterHookedMethod 等价：先调原方法
+            try {
+                Context ctx = (Context) chain.getThisObject();
+                appContext = ctx == null ? null : ctx.getApplicationContext();
+                loadFailCount(appContext);
+                loadSwitches(appContext);
+                if (StartupQueue.get().startProtection(cfg.protectionMs)) {
+                    log("protection " + cfg.protectionMs + "ms from "
+                            + processName + " blockPush=" + blockPush
+                            + " blockIdle=" + blockIdle + " blockUnused=" + blockUnused);
+                }
+            } catch (Throwable t) {
+                noteFailure(t);
+            }
+            return result;
+        });
+    }
+
+    private void hookContextImpl(ClassLoader cl) {
+        Class<?> impl;
+        try {
+            impl = Class.forName("android.app.ContextImpl", false, cl);
+        } catch (Throwable t) {
+            logError("ContextImpl not found (fail-open): " + t);
+            return;
+        }
+
+        hookStart(impl, "startService", new Class<?>[]{Intent.class}, StartupQueue.START_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            hookStart(impl, "startForegroundService", new Class<?>[]{Intent.class},
+                    StartupQueue.START_FOREGROUND_SERVICE);
+        }
+        hookStart(impl, "sendBroadcast", new Class<?>[]{Intent.class}, StartupQueue.SEND_BROADCAST);
 
         // 长链服务可能被 bind 而非 start 拉起；bind 无法无损重放，只对命中推送/后台清单的做 BLOCK。
-        try {
-            XposedHelpers.findAndHookMethod(impl, "bindService", Intent.class,
-                    ServiceConnection.class, int.class, new BindHook());
-        } catch (Throwable t) {
-            logError("bindService hook failed: " + t);
+        Method bind = method(impl, "bindService", Intent.class, ServiceConnection.class, int.class);
+        if (bind != null) {
+            xposed.hook(bind).intercept(chain -> {
+                try {
+                    Intent intent = (Intent) chain.getArg(0);
+                    Rules.Verdict verdict = Rules.decide(intent, config(),
+                            blockPush, blockIdle, blockUnused);
+                    if (verdict.decision == Rules.Decision.BLOCK
+                            && !StartupQueue.get().isDisabled()) {
+                        StartupQueue.get().countBlocked(intent, verdict.tier);
+                        return false; // 旧 param.setResult(false) 等价
+                    }
+                    // DEFER 的 bind 缺少连接与 flags，无法可靠重放，一律放行（fail-open）。
+                } catch (Throwable t) {
+                    guardFailure(t);
+                }
+                return chain.proceed();
+            });
+        } else {
+            logError("bindService not found (fail-open)");
         }
 
-        try {
-            XposedHelpers.findAndHookMethod(impl, "startServiceAsUser", Intent.class,
-                    UserHandle.class, new StartHook(StartupQueue.START_SERVICE));
-        } catch (Throwable ignored) {
-            // 部分 ROM 隐藏该重载；缺失不影响 startService 主路径。
+        // 部分 ROM 隐藏这些重载；缺失不影响主路径。
+        Method sus = method(impl, "startServiceAsUser", Intent.class, UserHandle.class);
+        if (sus != null) {
+            installStartInterceptor(xposed.hook(sus), StartupQueue.START_SERVICE);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                XposedHelpers.findAndHookMethod(impl, "startForegroundServiceAsUser", Intent.class,
-                        UserHandle.class, new StartHook(StartupQueue.START_FOREGROUND_SERVICE));
-            } catch (Throwable ignored) {
-                // 同上，fail-open。
+            Method sfSus = method(impl, "startForegroundServiceAsUser", Intent.class, UserHandle.class);
+            if (sfSus != null) {
+                installStartInterceptor(xposed.hook(sfSus), StartupQueue.START_FOREGROUND_SERVICE);
             }
         }
     }
 
-    private static final class BindHook extends XC_MethodHook {
-        @Override
-        protected void beforeHookedMethod(MethodHookParam param) {
-            try {
-                Intent intent = (Intent) param.args[0];
-                Rules.Verdict verdict = Rules.decide(intent, config(),
-                        blockPush, blockIdle, blockUnused);
-                if (verdict.decision == Rules.Decision.BLOCK
-                        && !StartupQueue.get().isDisabled()) {
-                    StartupQueue.get().countBlocked(intent, verdict.tier);
-                    param.setResult(false);
-                    return;
-                }
-                // DEFER 的 bind 缺少连接与 flags，无法可靠重放，一律放行（fail-open）。
-            } catch (Throwable t) {
-                guardFailure(t);
-            }
+    /**挂一个 StartHook：BLOCK/DEFER 都 return null 不 proceed（旧 setResult(null) 等价）。*/
+    private void hookStart(Class<?> impl, String name, Class<?>[] params, int action) {
+        Method m = method(impl, name, params);
+        if (m == null) {
+            logError(name + " not found (fail-open)");
+            return;
         }
+        installStartInterceptor(xposed.hook(m), action);
     }
 
-    private static final class StartHook extends XC_MethodHook {
-        private final int action;
-
-        StartHook(int action) {
-            this.action = action;
-        }
-
-        @Override
-        protected void beforeHookedMethod(MethodHookParam param) {
+    /**Extension: 用真正的 intercept 链包住 start 类方法。*/
+    private static void installStartInterceptor(XposedInterface.HookBuilder builder, int action) {
+        builder.intercept(chain -> {
             try {
-                Intent intent = (Intent) param.args[0];
+                Intent intent = (Intent) chain.getArg(0);
                 Rules.Verdict verdict = Rules.decide(intent, config(),
                         blockPush, blockIdle, blockUnused);
                 StartupGuard guard = current();
                 if (guard == null) {
-                    return;
+                    return chain.proceed();
                 }
                 if (verdict.decision == Rules.Decision.BLOCK) {
                     if (!StartupQueue.get().isDisabled()) {
                         StartupQueue.get().countBlocked(intent, verdict.tier);
-                        guard.noop(param);
+                        return null; // 不调 proceed == 旧 setResult(null)
                     }
-                    return;
+                    return chain.proceed();
                 }
                 if (verdict.decision == Rules.Decision.DEFER
-                        && StartupQueue.get().enqueue(param.thisObject, intent, action,
+                        && StartupQueue.get().enqueue(chain.getThisObject(), intent, action,
                         verdict.tier)) {
-                    guard.noop(param);
+                    return null;
                 }
             } catch (Throwable t) {
                 guardFailure(t);
             }
-        }
+            return chain.proceed();
+        });
     }
 
     /**只测量，不拦截。Provider 在 Application.onCreate 之前执行，不能随便延迟。*/
-    private void hookProviderTiming(XC_LoadPackage.LoadPackageParam lp) {
+    private void hookProviderTiming(ClassLoader cl) {
         try {
-            XposedHelpers.findAndHookMethod(ContentProvider.class, "attachInfo",
-                    Context.class, ProviderInfo.class, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            param.setObjectExtra("sg_start", System.nanoTime());
+            Method attach = method(ContentProvider.class, "attachInfo",
+                    Context.class, ProviderInfo.class);
+            if (attach == null) {
+                logError("ContentProvider.attachInfo not found (fail-open)");
+                return;
+            }
+            xposed.hook(attach).intercept(chain -> {
+                long start = System.nanoTime();
+                Object result;
+                try {
+                    result = chain.proceed();
+                } finally {
+                    long ms = (System.nanoTime() - start) / 1_000_000L;
+                    try {
+                        ProviderInfo info = (ProviderInfo) chain.getArg(1);
+                        String name = info == null ? "?" : info.name;
+                        if (ms >= 5) {
+                            log("provider " + name + " attachInfo=" + ms + "ms");
                         }
-
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            Object start = param.getObjectExtra("sg_start");
-                            if (!(start instanceof Long)) {
-                                return;
-                            }
-                            long ms = (System.nanoTime() - (Long) start) / 1_000_000L;
-                            ProviderInfo info = (ProviderInfo) param.args[1];
-                            String name = info == null ? "?" : info.name;
-                            if (ms >= 5) {
-                                log("provider " + name + " attachInfo=" + ms + "ms");
-                            }
-                        }
-                    });
+                    } catch (Throwable ignored) {
+                        // 计时日志失败绝不影响原方法
+                    }
+                }
+                return result;
+            });
         } catch (Throwable t) {
             logError("provider timing hook failed: " + t);
         }

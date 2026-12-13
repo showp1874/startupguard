@@ -1,10 +1,8 @@
 package com.startupguard;
 
-import de.robv.android.xposed.XC_MethodHook;
-
 /**
- * 借鉴 FriendlySchool SchoolTargetBase：把日志前缀与常用 hook 工具下沉到基类，
- * 多目标共用同一个框架时不抢 tag，也不必在每个 hook 里重复拼字符串。
+ * 借鉴 FriendlySchool SchoolTargetBase：把日志前缀与常用工具下沉到基类，
+ * 多目标共用同一个框架时不抢 tag。libxposed 改造后不再持有 legacy MethodHookParam。
  */
 public abstract class TargetBase {
 
@@ -28,10 +26,5 @@ public abstract class TargetBase {
 
     protected final void logError(String msg) {
         GuardLog.e(tag() + " " + msg);
-    }
-
-    /**BLOCK 的 fail-open 写法：返回 null/false 由调用方决定，这里只提供统一入口。*/
-    protected final void noop(XC_MethodHook.MethodHookParam param) {
-        param.setResult(null);
     }
 }

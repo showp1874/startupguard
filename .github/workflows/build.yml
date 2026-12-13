@@ -38,7 +38,12 @@ jobs:
           scoped = set(re.findall(r'<item>([^<]+)</item>', xml))
           if declared != scoped:
               raise SystemExit("scope mismatch: registry=%s strings.xml=%s" % (sorted(declared), sorted(scoped)))
-          print("scope parity OK:", sorted(declared))
+          # libxposed 入口也声明了静态作用域，必须与注册表一致（API_102 的 scope.list）。
+          scope_list = pathlib.Path("app/src/main/resources/META-INF/xposed/scope.list").read_text(encoding="utf-8")
+          modern = {line.strip() for line in scope_list.splitlines() if line.strip()}
+          if declared != modern:
+              raise SystemExit("scope mismatch: registry=%s scope.list=%s" % (sorted(declared), sorted(modern)))
+          print("scope parity OK (registry/strings.xml/scope.list):", sorted(declared))
           PY
 
       - name: Set up Gradle

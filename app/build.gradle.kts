@@ -23,10 +23,11 @@ android {
 
     defaultConfig {
         applicationId = "com.startupguard"
-        minSdk = 24
+        // libxposed API 102 要求 minSdk 26（legacy API 82 时是 24）。
+        minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.8.0-hardening"
+        versionCode = 13
+        versionName = "0.9.0-libxposed"
         // 默认关闭详细日志；debug 构建在下方覆盖为 true。
         buildConfigField("boolean", "LOG_ENABLED", "false")
     }
@@ -52,8 +53,16 @@ android {
     lint {
         abortOnError = false
     }
+
+    packaging {
+        resources {
+            // 必须把 libxposed 入口清单合进 APK，否则框架找不到入口类。
+            merges += "META-INF/xposed/*"
+        }
+    }
 }
 
 dependencies {
-    compileOnly("de.robv.android.xposed:api:82")
+    // 现代 API（OkHttp 式 Hooker 链）；API_102 下不得再调用 legacy de.robv.android.xposed。
+    compileOnly("io.github.libxposed:api:102.0.0")
 }
