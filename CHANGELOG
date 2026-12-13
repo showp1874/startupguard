@@ -1,5 +1,17 @@
 StartupGuard changelog (newest first)
 
+0.9.0-libxposed (2026-12-14, code 13)
+- Replaced the legacy XposedBridge hook layer with libxposed API 102
+  (io.github.libxposed:api:102.0.0). Entry is now META-INF/xposed/java_init.list
+  -> com.startupguard.ModuleMain; legacy assets/xposed_init removed.
+- Hook semantics preserved: BLOCK returns without proceeding (equivalent to
+  setResult(null)/false), DEFER defers via the same queue, Application.onCreate
+  and provider timing are before/after equivalents. Three-tier fallback, NEVER
+  whitelist, idempotent install and compile-time log switch unchanged.
+- Declared static scope in META-INF/xposed/scope.list; CI now asserts parity
+  across registry, strings.xml and scope.list, plus entry mutual exclusion.
+- minSdk raised 24 -> 26 (libxposed API 102 requirement). Same signing cert.
+
 0.8.0-hardening (2026-12-13, code 12)
 - Compile-time log switch BuildConfig.LOG_ENABLED: debug on, release off; critical
   errors (install failure / exception rollback) always logged.

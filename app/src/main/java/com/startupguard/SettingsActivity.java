@@ -17,7 +17,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setTitle("StartupGuard 0.8.0-hardening");
+        setTitle("StartupGuard 0.9.0-libxposed");
 
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
