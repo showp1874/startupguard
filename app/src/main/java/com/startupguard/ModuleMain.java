@@ -1,7 +1,5 @@
 package com.startupguard;
 
-import androidx.annotation.NonNull;
-
 import io.github.libxposed.api.XposedModule;
 
 /**
@@ -11,20 +9,24 @@ import io.github.libxposed.api.XposedModule;
  */
 public final class ModuleMain extends XposedModule {
 
+    // 进程名只在 onModuleLoaded 的 ModuleLoadedParam 里提供；PackageReadyParam 没有这个字段。
+    private String processName = "?";
+
     @Override
-    public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
+    public void onModuleLoaded(ModuleLoadedParam param) {
+        processName = param.getProcessName();
         // XposedModule 本身实现了 XposedInterface，把它交给 StartupGuard 挂 hook。
         StartupGuard.setModule(this);
         // 统一日志走 libxposed 框架，未注入时 GuardLog 降级到 android.util.Log。
         GuardLog.setSink((priority, tag, msg) -> log(priority, tag, msg));
         log(android.util.Log.INFO, Rules.TAG,
-                "libxposed module loaded, process=" + param.getProcessName()
+                "libxposed module loaded, process=" + processName
                         + " api=" + getApiVersion()
                         + " framework=" + getFrameworkName() + " " + getFrameworkVersion());
     }
 
     @Override
-    public void onPackageLoaded(@NonNull PackageLoadedParam param) {
+    public void onPackageLoaded(PackageLoadedParam param) {
         String pkg = param.getPackageName();
         if (pkg == null) {
             return;
@@ -45,7 +47,7 @@ public final class ModuleMain extends XposedModule {
     }
 
     @Override
-    public void onPackageReady(@NonNull PackageReadyParam param) {
+    public void onPackageReady(PackageReadyParam param) {
         String pkg = param.getPackageName();
         if (pkg == null) {
             return;
@@ -54,6 +56,6 @@ public final class ModuleMain extends XposedModule {
         if (cfg == null) {
             return;
         }
-        StartupGuard.install(param.getClassLoader(), param.getProcessName(), cfg);
+        StartupGuard.install(param.getClassLoader(), processName, cfg);
     }
 }
