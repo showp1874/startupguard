@@ -6,6 +6,11 @@ android {
     namespace = "com.startupguard"
     compileSdk = 34
 
+    // AGP 8 默认关闭 BuildConfig 生成；GuardLog 需要 LOG_ENABLED。
+    buildFeatures {
+        buildConfig = true
+    }
+
     signingConfigs {
         create("guard") {
             storeFile = rootProject.file("keystore/startupguard.p12")
