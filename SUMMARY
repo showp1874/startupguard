@@ -1,0 +1,5 @@
+StartupGuard — per-app startup control Xposed module for JD, Alipay and DingTalk.
+Decides ALLOW / DEFER / BLOCK for background component starts without touching
+main process, Activity, ContentProvider, login, payment or user-clicked calls.
+StartupGuard —— 京东 / 支付宝 / 钉钉 三目标启动管控模块；对后台组件启动做
+放行 / 延迟 / 拦截 三态裁决，不碰主进程、Activity、Provider、登录支付与用户点击。

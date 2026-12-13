@@ -16,6 +16,8 @@ public final class TargetConfig {
 
     public final String packageName;
     public final String label;
+    /**短名用于日志前缀，避免多目标共用同一个 tag。*/
+    public final String shortName;
     public final Set<String> pushSet;
     public final Set<String> idleSet;
     public final Set<String> unusedSet;
@@ -32,6 +34,7 @@ public final class TargetConfig {
     private TargetConfig(Builder b) {
         this.packageName = b.packageName;
         this.label = b.label;
+        this.shortName = b.shortName != null ? b.shortName : defaultShortName(b.packageName);
         this.pushSet = set(b.push);
         this.idleSet = set(b.idle);
         this.unusedSet = set(b.unused);
@@ -51,6 +54,16 @@ public final class TargetConfig {
         return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(a)));
     }
 
+    private static String defaultShortName(String packageName) {
+        if (packageName == null) {
+            return "UNKNOWN";
+        }
+        int dot = packageName.lastIndexOf('.');
+        String last = dot >= 0 && dot < packageName.length() - 1
+                ? packageName.substring(dot + 1) : packageName;
+        return last.toUpperCase(java.util.Locale.ROOT);
+    }
+
     public static Builder builder(String packageName, String label) {
         return new Builder(packageName, label);
     }
@@ -58,6 +71,7 @@ public final class TargetConfig {
     public static final class Builder {
         private final String packageName;
         private final String label;
+        private String shortName;
         private String[] push = new String[0];
         private String[] idle = new String[0];
         private String[] unused = new String[0];
@@ -73,6 +87,7 @@ public final class TargetConfig {
             this.label = label;
         }
 
+        public Builder shortName(String v) { this.shortName = v; return this; }
         public Builder push(String... v) { this.push = v; return this; }
         public Builder idle(String... v) { this.idle = v; return this; }
         public Builder unused(String... v) { this.unused = v; return this; }

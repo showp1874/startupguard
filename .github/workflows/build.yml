@@ -28,6 +28,19 @@ jobs:
           test -x "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/16.0/bin/sdkmanager" || true
           test -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"
 
+      - name: Verify declared scope matches registry
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          java = pathlib.Path("app/src/main/java/com/startupguard/Targets.java").read_text(encoding="utf-8")
+          xml = pathlib.Path("app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+          declared = set(re.findall(r'builder\(\s*"([^"]+)"', java))
+          scoped = set(re.findall(r'<item>([^<]+)</item>', xml))
+          if declared != scoped:
+              raise SystemExit("scope mismatch: registry=%s strings.xml=%s" % (sorted(declared), sorted(scoped)))
+          print("scope parity OK:", sorted(declared))
+          PY
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
 

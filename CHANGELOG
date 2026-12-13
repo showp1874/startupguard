@@ -1,0 +1,39 @@
+StartupGuard changelog (newest first)
+
+0.8.0-hardening (2026-12-13, code 12)
+- Compile-time log switch BuildConfig.LOG_ENABLED: debug on, release off; critical
+  errors (install failure / exception rollback) always logged.
+- Three-tier matching: primary per-app list -> generic component suffix ->
+  generic SDK namespace; tier recorded in debug logs. NEVER whitelist and
+  user-click detection keep priority over every tier.
+- Idempotent install with AtomicBoolean and failure rollback; per-stage
+  fail-open isolation; TargetBase unifies log prefix and hook helpers.
+- Targets.packages() self-declares the LSPosed scope; CI asserts parity with
+  strings.xml. Registration self-check runs before any target is injected.
+- Source-repo metadata: SOURCE_URL / SUMMARY / CHANGELOG / AGENTS.md /
+  release-notes/. Icon resources from the previous change are included.
+
+0.7.0-dingtalk (2026-12-13, code 11)
+- DingTalk registered as third target (com.alibaba.android.rimet): push and
+  idle blocking, payment/login/security whitelist, 12000ms protection window.
+
+0.6.0-release (2026-12-13, code 10)
+- Removed temporary DIAG logging; rules unchanged from 0.5.3.
+
+0.5.3-fix (2026-12-13)
+- Narrowed Alipay "pay." whitelist to ".pay." to avoid blanket exemption.
+
+0.5.2-diag (2026-12-13)
+- Temporary diagnostic logging of matched intent component/action.
+
+0.5.1-hotfix (2026-12-13)
+- Fixed Targets static field initialization order NPE (all rules dead in 0.5.0).
+
+0.5.0 (2026-12-13)
+- Multi-target registry for JD + Alipay; per-package preferences and rules.
+
+0.4.1-docfix (2026-12-13)
+- Settings text aligned with 0.4.0 rules; no logic change.
+
+0.4.0 / 0.3.0 / 0.2.0 / 0.1.0 (2026-12-13)
+- JD single-target prototype, aggressive blocking, deferred queue and first test build.

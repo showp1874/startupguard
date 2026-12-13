@@ -25,6 +25,26 @@ public final class Targets {
         return Collections.unmodifiableMap(BY_PACKAGE);
     }
 
+    /**作用域自声明：LSPosed 的 xposed_scope 应与此集合完全一致，CI 有静态断言。*/
+    public static String[] packages() {
+        return BY_PACKAGE.keySet().toArray(new String[0]);
+    }
+
+    /**运行时自检：防止 0.5.0 那类静态初始化顺序问题再次静默全量失效。*/
+    public static boolean selfCheck() {
+        if (BY_PACKAGE.isEmpty()) {
+            return false;
+        }
+        for (Map.Entry<String, TargetConfig> e : BY_PACKAGE.entrySet()) {
+            TargetConfig cfg = e.getValue();
+            if (cfg == null || cfg.packageName == null || !cfg.packageName.equals(e.getKey())
+                    || cfg.shortName == null || cfg.prefsName == null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static Map<String, TargetConfig> build() {
         Map<String, TargetConfig> m = new LinkedHashMap<>();
         m.put(JD.packageName, JD);
@@ -36,6 +56,7 @@ public final class Targets {
     // ---------------- 京东（行为与 0.4.1 完全一致，不做任何规则改动）----------------
     private static final TargetConfig JD = TargetConfig
             .builder("com.jingdong.app.mall", "京东")
+            .shortName("JD")
             .push(
                     "jingdong.jdpush_new",
                     "bundle.longlink.ipc.PushLongLinkService", "PushLongLinkService",
@@ -89,6 +110,7 @@ public final class Targets {
     // 子进程均在首帧之后出现 → 只降后台负载，不影响打开速度。
     private static final TargetConfig ALIPAY = TargetConfig
             .builder("com.eg.android.AlipayGphone", "支付宝")
+            .shortName("ALIPAY")
             .push(
                     // :push 进程 —— 推送 SDK 与厂商通道
                     "com.alipay.pushsdk.", "alipay.mobile.rome.pushservice.direct",
@@ -134,6 +156,7 @@ public final class Targets {
     // 敏感面：内置支付宝支付码(wallet.paycode)/登录(user.login)/无线安全(wireless.security)/考勤定位。
     private static final TargetConfig DINGTALK = TargetConfig
             .builder("com.alibaba.android.rimet", "钉钉")
+            .shortName("DINGTALK")
             .push(
                     // :push 自有长链（laiwang 协议）+ amnet + 厂商通道（主进程与 :pushservice）
                     "com.laiwang.protocol.multiprocess", "PushCoreService", "PushInfoProvider",

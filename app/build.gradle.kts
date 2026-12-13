@@ -20,18 +20,22 @@ android {
         applicationId = "com.startupguard"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.7.0-dingtalk"
+        versionCode = 12
+        versionName = "0.8.0-hardening"
+        // 默认关闭详细日志；debug 构建在下方覆盖为 true。
+        buildConfigField("boolean", "LOG_ENABLED", "false")
     }
 
     buildTypes {
         getByName("debug") {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("guard")
+            buildConfigField("boolean", "LOG_ENABLED", "true")
         }
         getByName("release") {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("guard")
+            buildConfigField("boolean", "LOG_ENABLED", "false")
         }
     }
 

@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import de.robv.android.xposed.XposedBridge;
-
 /**延迟队列：只保存 Intent，到保护窗口结束后用同一个 Context 重新发起。*/
 public final class StartupQueue {
 
@@ -58,7 +56,7 @@ public final class StartupQueue {
             public void run() {
                 flush();
                 if (deferred > 0) {
-                    XposedBridge.log(Rules.TAG + " protection window ended, deferred="
+                    GuardLog.i(Rules.TAG + " protection window ended, deferred="
                             + deferred + " flushed=" + flushed + " released=" + released);
                 }
             }
@@ -74,16 +72,16 @@ public final class StartupQueue {
         return disabled;
     }
 
-    void countBlocked(Intent intent) {
+    void countBlocked(Intent intent, int tier) {
         blocked++;
-        XposedBridge.log(Rules.TAG + " BLOCK " + Rules.shortName(intent)
-                + " (total blocked=" + blocked + ")");
+        GuardLog.i(Rules.TAG + " BLOCK " + Rules.shortName(intent)
+                + " tier=" + tier + " (total blocked=" + blocked + ")");
     }
 
     /**
      * @return true 表示调用方应当跳过原始方法；false 表示放行。
      */
-    boolean enqueue(Object context, Intent intent, int action) {
+    boolean enqueue(Object context, Intent intent, int action, int tier) {
         if (disabled || context == null || intent == null) {
             released++;
             return false;
@@ -105,8 +103,8 @@ public final class StartupQueue {
         Task task = new Task(context, intent, action, key);
         pending.put(key, task);
         deferred++;
-        XposedBridge.log(Rules.TAG + " DEFER " + Rules.shortName(intent)
-                + " action=" + action + " queue=" + pending.size());
+        GuardLog.i(Rules.TAG + " DEFER " + Rules.shortName(intent)
+                + " action=" + action + " tier=" + tier + " queue=" + pending.size());
         return true;
     }
 
@@ -147,10 +145,10 @@ public final class StartupQueue {
                 default:
                     return false;
             }
-            XposedBridge.log(Rules.TAG + " replayed " + Rules.shortName(t.intent));
+            GuardLog.i(Rules.TAG + " replayed " + Rules.shortName(t.intent));
             return true;
         } catch (Throwable e) {
-            XposedBridge.log(Rules.TAG + " replay failed " + Rules.shortName(t.intent)
+            GuardLog.e(Rules.TAG + " replay failed " + Rules.shortName(t.intent)
                     + " : " + e);
             return false;
         }
