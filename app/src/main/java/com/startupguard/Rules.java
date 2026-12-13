@@ -2,6 +2,7 @@ package com.startupguard;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import de.robv.android.xposed.XposedBridge;
 
 /**
  * 无状态决策工具：规则集来自调用方传入的 TargetConfig，本身不持有任何目标数据。
@@ -73,8 +74,48 @@ public final class Rules {
         return false;
     }
 
-    /**三态决策。用户主动点击触发一律放行；NEVER 白名单优先于所有拦截规则。*/
+    /**
+     * 诊断包装：只记录命中规则关键字的 intent 的真实 component/action 与最终决策，
+     * 用于定位“清单里有、却没拦住”的调用。不改变任何决策逻辑。
+     */
     static Decision decide(Intent intent, TargetConfig cfg,
+                           boolean blockPush, boolean blockIdle, boolean blockUnused) {
+        Decision d = decideInner(intent, cfg, blockPush, blockIdle, blockUnused);
+        try {
+            diagLog(intent, cfg, d);
+        } catch (Throwable ignored) {
+        }
+        return d;
+    }
+
+    private static void diagLog(Intent intent, TargetConfig cfg, Decision d) {
+        if (intent == null || cfg == null) {
+            return;
+        }
+        ComponentName cn = intent.getComponent();
+        String cls = cn == null ? null : cn.getClassName();
+        String pkg = cn == null ? null : cn.getPackageName();
+        String action = intent.getAction();
+        // 只对“命中任一规则关键字”的 intent 打日志，避免刷屏
+        String key = (cls == null ? "" : cls) + " " + (action == null ? "" : action);
+        boolean hit = containsAny(key, cfg.pushSet) || containsAny(key, cfg.idleSet)
+                || containsAny(key, cfg.unusedSet) || containsAny(key, cfg.deferSet)
+                || containsAny(key, cfg.neverSet);
+        if (!hit) {
+            return;
+        }
+        String targetPkgOk = (pkg == null) ? "NULL"
+                : (cfg.packageName.equals(pkg) || pkg.startsWith(cfg.packageName)) ? "MATCH" : "MISMATCH";
+        XposedBridge.log(TAG + " DIAG decision=" + d
+                + " targetPkg=" + cfg.packageName
+                + " intentPkg=" + (pkg == null ? "<implicit>" : pkg)
+                + " pkgCheck=" + targetPkgOk
+                + " cls=" + (cls == null ? "<none>" : cls)
+                + " action=" + (action == null ? "<none>" : action));
+    }
+
+    /**三态决策。用户主动点击触发一律放行；NEVER 白名单优先于所有拦截规则。*/
+    private static Decision decideInner(Intent intent, TargetConfig cfg,
                            boolean blockPush, boolean blockIdle, boolean blockUnused) {
         if (cfg == null) {
             return Decision.ALLOW;
