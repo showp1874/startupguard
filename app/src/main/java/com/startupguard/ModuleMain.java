@@ -1,5 +1,11 @@
 package com.startupguard;
 
+import android.content.ComponentName;
+import android.content.Intent;
+
+import java.lang.reflect.Executable;
+import java.lang.reflect.Method;
+
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
@@ -39,13 +45,109 @@ public final class ModuleMain extends XposedModule {
     }
 
     /**
-     * [最小注入验证] system_server 启动回调。仅打印证明回调触发与 classLoader 可用，
-     * 不安装任何 hook。若日志出现，则证明 Vector 能把本模块注入 system_server。
+     * system_server 启动回调：hook AMS.broadcastIntentLocked，阻断外部/system
+     * 投递给受管 App 静态 Receiver 的非必要推送/拉活广播。只做 BLOCK，不做 DEFER。
+     * 全程 fail-open：任何反射/转型失败都放行，绝不影响 system_server。
      */
     @Override
     public void onSystemServerStarting(SystemServerStartingParam param) {
         log(android.util.Log.INFO, Rules.TAG,
-                "PROBE onSystemServerStarting FIRED cl=" + param.getClassLoader());
+                "onSystemServerStarting FIRED, installing broadcast BLOCK hook");
+        try {
+            ClassLoader cl = param.getClassLoader();
+            // 参考社区实践（fcmfix/BroadcastFix）：hook 实际执行体 broadcastIntentLocked，
+            // 它汇聚所有广播，比 public wrapper 更可靠。Android 15+ 逻辑迁到 BroadcastController，
+            // 这里先按 AMS 定位；找不到则 fail-open（后续版本可加 BroadcastController 候选）。
+            Class<?> ams = Class.forName("com.android.server.am.ActivityManagerService", false, cl);
+            Method target = findBroadcastMethod(ams);
+            if (target == null) {
+                log(android.util.Log.WARN, Rules.TAG,
+                        "AMS broadcast method not found, system_server hook skipped (fail-open)");
+                return;
+            }
+            final int intentIndex = intentArgIndex(target);
+            if (intentIndex < 0) {
+                log(android.util.Log.WARN, Rules.TAG,
+                        "AMS broadcast Intent arg not found, skip (fail-open) method=" + target.getName());
+                return;
+            }
+            log(android.util.Log.INFO, Rules.TAG,
+                    "AMS broadcast hook target=" + target.getName()
+                            + " params=" + target.getParameterCount()
+                            + " intentIndex=" + intentIndex);
+
+            hook((Executable) target).intercept(chain -> {
+                try {
+                    Object arg = chain.getArg(intentIndex);
+                    if (!(arg instanceof Intent)) {
+                        return chain.proceed();
+                    }
+                    Intent intent = (Intent) arg;
+                    String action = intent.getAction();
+                    ComponentName cn = intent.getComponent();
+                    String cls = cn == null ? null : cn.getClassName();
+                    String pkg = cn == null ? null : cn.getPackageName();
+                    if (SystemServerGuard.shouldBlock(action, cls, pkg)) {
+                        String key = cls == null ? ("action=" + action) : (pkg + "/" + cls);
+                        log(android.util.Log.INFO, Rules.TAG,
+                                "SYS_BLOCK action=" + action + " target=" + key);
+                        // 不调用 proceed() => 原广播投递被阻断；broadcastIntent 返回 0。
+                        return 0;
+                    }
+                    return chain.proceed();
+                } catch (Throwable t) {
+                    // 拦截体内任何异常都 fail-open，绝不把异常抛回 system_server。
+                    try {
+                        log(android.util.Log.WARN, Rules.TAG,
+                                "SYS hook error, fail-open: " + t);
+                    } catch (Throwable ignored) {
+                    }
+                    return chain.proceed();
+                }
+            });
+            log(android.util.Log.INFO, Rules.TAG, "AMS broadcast BLOCK hook installed");
+        } catch (Throwable t) {
+            log(android.util.Log.WARN, Rules.TAG,
+                    "onSystemServerStarting hook install failed (fail-open): " + t);
+        }
+    }
+
+    /**
+     * 优先 broadcastIntentLocked（实际执行体，取参数最多的重载），
+     * 否则退回 broadcastIntentWithFeature / broadcastIntent。
+     * broadcastIntentLocked 是 package-private final，不能用 public 过滤。
+     */
+    private static Method findBroadcastMethod(Class<?> ams) {
+        Method locked = null;
+        Method withFeature = null;
+        Method plain = null;
+        for (Method m : ams.getDeclaredMethods()) {
+            String name = m.getName();
+            if ("broadcastIntentLocked".equals(name)) {
+                if (locked == null || m.getParameterCount() > locked.getParameterCount()) {
+                    locked = m;
+                }
+            } else if ("broadcastIntentWithFeature".equals(name)) {
+                withFeature = m;
+            } else if ("broadcastIntent".equals(name)) {
+                plain = m;
+            }
+        }
+        if (locked != null) {
+            return locked;
+        }
+        return withFeature != null ? withFeature : plain;
+    }
+
+    /**按参数类型定位 Intent 的索引，避免硬编码位置导致跨版本错位。*/
+    private static int intentArgIndex(Method m) {
+        Class<?>[] types = m.getParameterTypes();
+        for (int i = 0; i < types.length; i++) {
+            if (Intent.class.isAssignableFrom(types[i])) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     @Override

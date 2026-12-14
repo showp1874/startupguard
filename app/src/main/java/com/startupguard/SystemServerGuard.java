@@ -1,0 +1,198 @@
+package com.startupguard;
+
+import android.content.ComponentName;
+import android.content.Intent;
+
+import java.util.Locale;
+
+/**
+ * system_server 层广播拦截：hook ActivityManagerService.broadcastIntent，
+ * 阻断“外部/system 投递给目标 App 静态 Receiver 的非必要推送/拉活广播”。
+ *
+ * 设计红线（与 App 进程内 hook 的区别）：
+ *  - 这里跑在 system_server（uid 1000），任何异常都可能影响整机，故全程 fail-open：
+ *    所有反射/类型转换都包在 try-catch 里，出错一律放行（不阻断）。
+ *  - 只做 BLOCK 一档，没有 DEFER / 延迟补发（system_server 层不做补发）。
+ *  - 使用“明确清单 + 强制放行清单”双重约束，默认放行；只拦截实测确认的
+ *    推送 / 拉活 / 日志统计静态 Receiver，绝不碰桌面小组件、系统广播、用户交互组件。
+ *  - 目标仅限四个受管 App 的包名命名空间，外部包广播一律放行。
+ */
+final class SystemServerGuard {
+
+    /**受管目标包名前缀：只有 component 落在这四个命名空间才进入判定。*/
+    private static final String[] TARGET_PACKAGES = {
+            "com.jingdong.app.mall",
+            "com.jingdong.common",
+            "com.jingdong.jdpush",
+            "com.jingdong.jd.lib.push",
+            "com.jingdong.manto",
+            "com.eg.android.AlipayGphone",
+            "com.alipay.",
+            "com.alibaba.android.rimet",
+            "com.alibaba.alimei",
+            "com.alibaba.laiwang",
+            "com.autonavi.",
+            "com.taobao.accs",
+            "com.taobao.agoo"
+    };
+
+    /**
+     * 明确 BLOCK 的静态 Receiver 类名片段（对 component className 做 contains，大小写不敏感）。
+     * 来源：四个目标 manifest 的 <receiver> 实测清单，只挑推送/拉活/日志统计类，
+     * 排除所有 WidgetProvider / 用户交互 / 系统功能组件。
+     */
+    private static final String[] BLOCK_CLASS_TOKENS = {
+            // 京东：预加载拉活 + 推送
+            "mantompreceiver",
+            "absreceiver",
+            "jdattractguidereceiver",
+            "widgetprocessreceiver",
+            "startpushreceiver",
+            "installreceiver",
+            "jdpush_new",
+            "pushmessagereceiver",
+            "pushlogreceiver",
+            "mainprocreceiver",
+            "alarmreceiver",
+            "messageCenterReceiver",
+            "mipush",
+            "mzpush",
+            "pushmsgreceiver",
+            "pushreceiver",
+            // 支付宝：推送 / 日志监控 / 保活
+            "clientmonitorwakeupreceiver",
+            "logreceiverintoolsprocess",
+            "broadcastactionreceiver",
+            "jobtriggerreceiver",
+            "pushdirectreceiverforpush",
+            "pushintelligentmsgreceiver",
+            "pushintelligentlocalreceiver",
+            "pushintelligencemessagereceiver",
+            "liteProcessBootReceiver",
+            "pingreceiver",
+            "notificationclickreceiver",
+            // 钉钉：营销推送 / 厂商推送
+            "easpushbroadcastreceiver",
+            "meizupushreceiver",
+            "innerbeaconreceiver",
+            "startupbroadcastreceiver",
+            // 高德：唤醒 / 阿里推送通道
+            "wakeupreceiver",
+            "servicereceiver",
+            "agoocommondreceiver",
+            // 通用日志/监控 Receiver
+            "logreceiver",
+            "clientmonitor"
+    };
+
+    /**强制放行：这些即便命中上面的 token 也不能拦（widget / 系统 / 用户交互）。*/
+    private static final String[] FORCE_ALLOW_TOKENS = {
+            "widgetprovider",
+            "appwidget",
+            "profileinstaller",
+            "shortcut",
+            "voipcall",
+            "medabutton",
+            "mediabutton",
+            "phonestate",
+            "bluetooth",
+            "certpay",
+            "cashier",
+            "scanface",
+            "voicehelper",
+            "accountprovider"
+    };
+
+    private SystemServerGuard() {
+    }
+
+    /**
+     * 判定一条广播是否应 BLOCK。
+     *
+     * @param action       Intent action
+     * @param componentCls 显式 component 的类名（隐式广播为 null）
+     * @param componentPkg 显式 component 的包名（隐式广播为 null）
+     * @return true=阻断广播投递；false=放行
+     */
+    static boolean shouldBlock(String action, String componentCls, String componentPkg) {
+        try {
+            String cls = lower(componentCls);
+            String pkg = lower(componentPkg);
+            String act = lower(action);
+
+            // 1) 目标限定：显式 component 必须落在受管包命名空间；隐式广播默认放行。
+            //    对少数隐式推送广播，仅当 action 明确落在已知推送 action 时才继续。
+            if (cls != null && !cls.isEmpty()) {
+                if (!inTargetPackage(cls, pkg)) {
+                    return false;
+                }
+            } else {
+                if (!isKnownPushAction(act)) {
+                    return false;
+                }
+            }
+
+            // 2) 强制放行优先。
+            String key = cls != null && !cls.isEmpty() ? cls : (act == null ? "" : act);
+            if (containsAny(key, FORCE_ALLOW_TOKENS)) {
+                return false;
+            }
+
+            // 3) 明确清单命中才 BLOCK。
+            return containsAny(key, BLOCK_CLASS_TOKENS);
+        } catch (Throwable t) {
+            // system_server 内绝不因我们的逻辑抛异常影响系统：fail-open。
+            return false;
+        }
+    }
+
+    private static boolean inTargetPackage(String cls, String pkg) {
+        String scope = (pkg != null && !pkg.isEmpty()) ? pkg : cls;
+        for (String p : TARGET_PACKAGES) {
+            if (scope.startsWith(lower(p))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**已知的需要阻断的推送/保活隐式 action（保守列举，避免误伤系统广播）。*/
+    private static boolean isKnownPushAction(String act) {
+        if (act == null || act.isEmpty()) {
+            return false;
+        }
+        String[] actions = {
+                "com.jingdong.common.jdattract.actionguidewidget",
+                "com.jingdong.common.jdattract.action_launch_widget_process",
+                "com.jingdong.app.mall.bundle.jdattract.action_jd_attract_start_push",
+                "com.huawei.android.push.intent.registration",
+                "com.xiaomi.push.ping_timer",
+                "com.alipay.push.direct.initial"
+        };
+        for (String a : actions) {
+            if (act.equals(a)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsAny(String value, String[] tokens) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        for (String token : tokens) {
+            if (token.contains(" ") || token.isEmpty()) {
+                continue; // 跳过占位 token
+            }
+            if (value.contains(lower(token))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String lower(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT);
+    }
+}
