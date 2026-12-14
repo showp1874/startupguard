@@ -11,6 +11,9 @@ import java.util.Map;
  *   京东 —— 2026-12-12/13 对 com.jingdong.app.mall 16.2.50 的实测，原样搬迁。
  *   支付宝 —— 2026-12-13 对 com.eg.android.AlipayGphone 12.12.62.8000 的实测
  *             （ali_manifest.xml 进程类名 + 冷启动基线 + kill 验证）。
+ *   高德 —— 2026-12-14 对 com.autonavi.minimap 17.06.0.2022 的实测
+ *             （amap_proc_inventory.txt：从官方 XAPK 切出的主 APK 解 Manifest，
+ *              13 个独立进程 + 组件逐项列出）。
  */
 public final class Targets {
 
@@ -50,6 +53,7 @@ public final class Targets {
         m.put(JD.packageName, JD);
         m.put(ALIPAY.packageName, ALIPAY);
         m.put(DINGTALK.packageName, DINGTALK);
+        m.put(AMAP.packageName, AMAP);
         return m;
     }
 
@@ -198,7 +202,66 @@ public final class Targets {
             .protectionMs(12000)
             .build();
 
-    // 必须在 JD / ALIPAY / DINGTALK 之后声明：Java 按源码顺序初始化静态字段，
+    // ---------------- 高德地图（17.06.0.2022，保守：只拦厂商推送 SDK + 日志，导航定位全放行）----------------
+    // 实测 amap_proc_inventory.txt（从官方 XAPK 切出的主 APK 解 Manifest）：
+    //   独立进程 :pushservice(小米/华为推送)、:locationservice(高德定位+淘宝accs通道)、
+    //   :widgetProvider(44 个桌面组件)、:lite1-5(支付宝小程序)、:QQPlayerProcess(音乐)、
+    //   :dumpcrashservice(崩溃)、:installerror。
+    // 核心价值在导航/定位/语音播报/车机投影，全部进 never；只拦与 JD/支付宝/钉钉同构的
+    // 厂商推送 SDK（tier=3 命名空间也会自动覆盖）与日志/崩溃。
+    // 桌面 widget 44 个静态 receiver 属用户主动添加，保守默认不拦（defaults 第三位 false）。
+    private static final TargetConfig AMAP = TargetConfig
+            .builder("com.autonavi.minimap", "高德地图")
+            .shortName("AMAP")
+            .push(
+                    // 厂商推送 SDK（:pushservice 与主进程均有）
+                    "com.xiaomi.push", "XMPushService", "XMJobService", "PingReceiver",
+                    "PushMessageHandler", "MessageHandleService",
+                    "com.huawei.hms.push", "HmsMsgService", "HuaweiPushService",
+                    "org.android.agoo", "AgooService", "HonorPushMessageService",
+                    "TaobaoMessageIntentReceiverService", "AgooCommondReceiver", "ServiceReceiver",
+                    "com.heytap.msp.push", "CompatibleDataMessageCallbackService",
+                    "DataMessageCallbackService",
+                    "com.vivo.push", "CommandClientService", "VivoPushReceiver",
+                    "com.meizu", "MeizuPushReceiver",
+                    "com.taobao.accs", "ChannelService",
+                    "PushAidlService", "AmapChannelService"
+            )
+            .idle(
+                    // 日志 / 崩溃 / 监控后台
+                    "DumpCrashService", "com.autonavi.crash.dumpcrash",
+                    "LogServiceInMainProcess", "LogServiceInPushProcess", "LinkTransactionService",
+                    "ClientMonitorService", "com.alibaba.analytics", "AnalyticsService"
+            )
+            .unused()   // :widgetProvider(44 静态 receiver，用户主动添加) + :lite1-5(小程序) 保守不拦
+            .defer()    // 无已验证需延迟补发的组件
+            .never(
+                    // 导航核心：驾车/步行/公交/沉浸导航/巡航/红绿灯/引导浮窗
+                    "CarNaviService", "FootNaviService", "BusRideRemindService",
+                    "AMapImmerseNaviService", "BackgroundCruiseService", "TrafficLightNewService",
+                    "AutoNaviFloatViewWidgetService", "AMapCarTransferService", "AMapMagicTextService",
+                    "AMapTaskTransferService", "AMapCarHandOffCarService", "ALCManagerService",
+                    // 定位核心（用户打开地图即需要，绝不能拦）
+                    "AmapLocationSubService", "LocationAliveForegroundService", "MainAliveForegroundService",
+                    "WatchmenService", "LotusPoolService", "LotusPoolProxyService", "AmapService",
+                    // 车机投影 / 穿戴 / 语音播报 / 通知
+                    "UCarMapAppService", "HicarOperationService", "HiHonorAutoOperationService",
+                    "AmapLinkService", "CarKitService", "AiCallKeepAliveService",
+                    "NotifyServiceImpl", "ExtraScreenNotifyServiceImpl", "SharetripExtraScreenNotifyServiceImpl",
+                    // 离线地图下载（用户主动）、录屏、性能监控浮窗
+                    "KoalaDownloadService", "ScreenRecorderFGService", "PerfMonitorFloatingWindowsService",
+                    // 小程序进程 :lite1-5（nebula/H5 用户主动功能）
+                    "LiteProcessService", "H5Activity", "NebulaActivity", "XRiverActivity",
+                    // 登录 / 支付 / 账号
+                    "LoginActivity", "PayActivity", "Payment", "FetchLoginInfoService",
+                    // 渲染沙箱与初始化
+                    "gpu_process", "sandboxed", "androidx.startup", "FirebaseInitProvider"
+            )
+            .defaults(true, true, false)
+            .protectionMs(12000)
+            .build();
+
+    // 必须在 JD / ALIPAY / DINGTALK / AMAP 之后声明：Java 按源码顺序初始化静态字段，
     // build() 依赖这些常量已构建完成，否则读到 null（0.5.0 曾因此 NPE 全量失效）。
     private static final Map<String, TargetConfig> BY_PACKAGE = build();
 }

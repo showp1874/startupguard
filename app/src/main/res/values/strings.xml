@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StartupGuard</string>
-    <string name="module_description">StartupGuard: per-app start control (JD / Alipay / DingTalk), defer or block non-essential background components</string>
+    <string name="module_description">StartupGuard: per-app start control (JD / Alipay / DingTalk / Amap), defer or block non-essential background components</string>
 </resources>
