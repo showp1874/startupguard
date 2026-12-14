@@ -28,17 +28,13 @@ jobs:
           test -x "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/16.0/bin/sdkmanager" || true
           test -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"
 
-      - name: Verify declared scope matches registry
+      - name: Verify modern API declarations
         run: |
           python3 - <<'PY'
           import pathlib, re
           java = pathlib.Path("app/src/main/java/com/startupguard/Targets.java").read_text(encoding="utf-8")
-          xml = pathlib.Path("app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
           declared = set(re.findall(r'builder\(\s*"([^"]+)"', java))
-          scoped = set(re.findall(r'<item>([^<]+)</item>', xml))
-          if declared != scoped:
-              raise SystemExit("scope mismatch: registry=%s strings.xml=%s" % (sorted(declared), sorted(scoped)))
-          # libxposed 入口也声明了静态作用域，必须与注册表一致（API_102 的 scope.list）。
+          # libxposed API 102：作用域只由 scope.list 声明，注册表必须一致。
           scope_list = pathlib.Path("app/src/main/resources/META-INF/xposed/scope.list").read_text(encoding="utf-8")
           modern = {line.strip() for line in scope_list.splitlines() if line.strip()}
           if declared != modern:
@@ -49,7 +45,18 @@ jobs:
               "legacy assets/xposed_init must be removed for libxposed API 102"
           assert pathlib.Path("app/src/main/resources/META-INF/xposed/java_init.list").exists(), \
               "modern java_init.list missing"
-          print("scope parity OK (registry/strings.xml/scope.list); entry mutually exclusive OK")
+          # modern 规范：manifest 不再使用 legacy meta-data；描述走 android:description 资源
+          # （LSPosed ModuleUtil 对 modern 模块用 app.loadDescription(pm) 读取）。
+          manifest = pathlib.Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+          for legacy in ("xposedmodule", "xposeddescription", "xposedminversion", "xposedscope"):
+              assert 'android:name="%s"' % legacy not in manifest, \
+                  "legacy meta-data %s still present" % legacy
+          assert 'android:description="@string/module_description"' in manifest, \
+              "android:description missing (modern module description)"
+          strings = pathlib.Path("app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+          assert '<string name="module_description">' in strings, \
+              "module_description resource missing"
+          print("modern declarations OK (registry/scope.list, entry mutual exclusion, manifest description)")
           PY
 
       - name: Set up Gradle

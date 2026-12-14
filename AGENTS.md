@@ -8,7 +8,7 @@
 
 ## 构建与校验
 - `./gradlew assembleDebug`，CI 在 push 到 main 时自动跑同样的任务。
-- CI 会先断言 `Targets.packages()` 的注册表包名与 `strings.xml` 的 `xposed_scope` 完全一致。
+- CI 会先断言 `Targets.packages()` 的注册表包名与 `META-INF/xposed/scope.list` 完全一致（modern API 不再用 `strings.xml` 声明作用域）；同时校验入口互斥（无 legacy `assets/xposed_init`）、Manifest 无 4 个 legacy meta-data、`android:description` 及其字符串资源存在。
 - 出包后核对：文件体积、SHA-256、`aapt dump badging` 的 versionName/versionCode、
   签名证书串号必须与历史包一致（固定 keystore 在 `keystore/startupguard.p12`）。
 

@@ -11,8 +11,6 @@ import android.os.Build;
 import android.os.UserHandle;
 
 import java.lang.reflect.Method;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.libxposed.api.XposedInterface;
@@ -40,24 +38,11 @@ public final class StartupGuard extends TargetBase {
     private static volatile boolean blockUnused = true;
     private static volatile String processName = "?";
 
-    // onPackageLoaded 先于 onPackageReady；暂存本进程命中的配置，避免 ready 阶段再次查表。
-    private static final Map<String, TargetConfig> REMEMBERED = new ConcurrentHashMap<>();
-
     private final XposedInterface xposed;
 
     private StartupGuard(XposedInterface xposed, TargetConfig target) {
         super(target);
         this.xposed = xposed;
-    }
-
-    static void remember(String pkg, TargetConfig target) {
-        if (pkg != null && target != null) {
-            REMEMBERED.put(pkg, target);
-        }
-    }
-
-    static TargetConfig takeRemembered(String pkg) {
-        return pkg == null ? null : REMEMBERED.remove(pkg);
     }
 
     static void install(ClassLoader classLoader, String proc, TargetConfig target) {

@@ -4,7 +4,11 @@ import io.github.libxposed.api.XposedModule;
 
 /**
  * libxposed API 102 入口：替代 legacy IXposedHookLoadPackage。
- * 生命周期：onModuleLoaded -> onPackageLoaded（按包名分流）-> onPackageReady（拿 classLoader 挂 hook）。
+ * 生命周期：onModuleLoaded -> onPackageReady（按包名分流并挂 hook）。
+ *
+ * 不覆写 onPackageLoaded：官方接口把它标为 @RequiresApi(29)，而本模块 minSdk=26；
+ * PackageReadyParam 继承 PackageLoadedParam，getPackageName() 无 API 门槛，
+ * 且官方保证每个加载的包只回调一次，分流与挂 hook 可以安全合并。
  * API_102 下不再调用任何 de.robv.android.xposed legacy API。
  */
 public final class ModuleMain extends XposedModule {
@@ -26,7 +30,7 @@ public final class ModuleMain extends XposedModule {
     }
 
     @Override
-    public void onPackageLoaded(PackageLoadedParam param) {
+    public void onPackageReady(PackageReadyParam param) {
         String pkg = param.getPackageName();
         if (pkg == null) {
             return;
@@ -41,21 +45,7 @@ public final class ModuleMain extends XposedModule {
         }
         GuardLog.i(Rules.TAG + " target [" + cfg.label + "/" + cfg.shortName
                 + "] detected: " + pkg);
-        // 记住当前包命中的配置；真正的 hook 挂载在 onPackageReady 里，
-        // 那里的 classLoader 才是可 hook 的类加载器（可能有 AppComponentFactory）。
-        StartupGuard.remember(pkg, cfg);
-    }
-
-    @Override
-    public void onPackageReady(PackageReadyParam param) {
-        String pkg = param.getPackageName();
-        if (pkg == null) {
-            return;
-        }
-        TargetConfig cfg = StartupGuard.takeRemembered(pkg);
-        if (cfg == null) {
-            return;
-        }
+        // classLoader 此时已由 AppComponentFactory 实例化，是真正可 hook 的类加载器。
         StartupGuard.install(param.getClassLoader(), processName, cfg);
     }
 }

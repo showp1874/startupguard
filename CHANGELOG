@@ -1,5 +1,18 @@
 StartupGuard changelog (newest first)
 
+0.9.1-specfix (2026-12-14, code 14)
+- Manifest cleanup per LSPosed modern API spec: removed all four legacy
+  meta-data (xposedmodule / xposeddescription / xposedminversion / xposedscope).
+  Module description moved to android:description -> @string/module_description,
+  which is what LSPosed ModuleUtil reads for modern modules (app.loadDescription).
+  The manager recognizes the module via META-INF/xposed/java_init.list, not metadata.
+- Removed the onPackageLoaded override: the official callback is @RequiresApi(29)
+  while minSdk is 26. Package routing moved into onPackageReady, whose
+  PackageReadyParam inherits getPackageName() with no API gate; the intermediate
+  remember/takeRemembered map and its imports were deleted. Hook timing unchanged.
+- CI now asserts registry <-> scope.list parity, entry mutual exclusion, absence
+  of legacy meta-data, and presence of android:description + its string resource.
+
 0.9.0-libxposed (2026-12-14, code 13)
 - Replaced the legacy XposedBridge hook layer with libxposed API 102
   (io.github.libxposed:api:102.0.0). Entry is now META-INF/xposed/java_init.list
