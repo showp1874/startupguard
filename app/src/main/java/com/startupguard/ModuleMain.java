@@ -1,5 +1,6 @@
 package com.startupguard;
 
+import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
@@ -27,6 +28,24 @@ public final class ModuleMain extends XposedModule {
                 "libxposed module loaded, process=" + processName
                         + " api=" + getApiVersion()
                         + " framework=" + getFrameworkName() + " " + getFrameworkVersion());
+        // [最小注入验证] 只读探测：framework 是否声明支持 system_server，本进程是否 system_server。
+        // 不含任何 hook/拦截；仅用于决定能否进入 system_server 拦截代码编写阶段。
+        long props = getFrameworkProperties();
+        log(android.util.Log.INFO, Rules.TAG,
+                "PROBE moduleLoaded isSystemServer=" + param.isSystemServer()
+                        + " process=" + processName
+                        + " props=0x" + Long.toHexString(props)
+                        + " CAP_SYSTEM=" + ((props & XposedInterface.PROP_CAP_SYSTEM) != 0));
+    }
+
+    /**
+     * [最小注入验证] system_server 启动回调。仅打印证明回调触发与 classLoader 可用，
+     * 不安装任何 hook。若日志出现，则证明 Vector 能把本模块注入 system_server。
+     */
+    @Override
+    public void onSystemServerStarting(SystemServerStartingParam param) {
+        log(android.util.Log.INFO, Rules.TAG,
+                "PROBE onSystemServerStarting FIRED cl=" + param.getClassLoader());
     }
 
     @Override
