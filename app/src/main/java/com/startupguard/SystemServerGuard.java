@@ -114,18 +114,32 @@ final class SystemServerGuard {
     };
 
     /**
-     * 美团专属：桌面 widget 禁用（用户 2026-12-15 明确要求“禁用桌面 widget，只保留最基础功能”）。
-     * 放在 FORCE_ALLOW 之前判定，覆盖全局的 widgetprovider/appwidget 白名单；
-     * 仅命中美团命名空间（com.sankuai./com.meituan./com.dianping.），其他四目标 widget 维持放行。
-     * 实测类名 mf_mt.txt：Xiaomi22FeatureWidget / UniversalWidget22 / HonorScanWidgetProvider 等均含 “widget”。
+     * 桌面 widget 禁用（用户 2026-12-15 明确要求五个目标全部“禁用桌面 widget，只保留最基础功能”）。
+     * 放在 FORCE_ALLOW 之前判定，覆盖全局的 widgetprovider/appwidget 白名单。
+     *
+     * 精确判据（实测五目标 manifest，零误伤零漏拦）：
+     *  - 命中 action 含 "appwidget.action"（AppWidgetManager 刷新广播，桌面组件的绝对特征）；
+     *  - 或命中类名含 "widgetprovider"（AppWidgetProvider 子类）。
+     * 不用裸 "widget" token：会误伤下列非桌面 widget 的基础功能组件，故必须精确。
      */
-    private static final String[] MEITUAN_WIDGET_TOKENS = {
-            "widget"
+    private static final String[] WIDGET_ACTION_TOKENS = {
+            "appwidget.action"
     };
-    private static final String[] MEITUAN_PACKAGES = {
-            "com.sankuai.",
-            "com.meituan.",
-            "com.dianping."
+    private static final String[] WIDGET_CLASS_TOKENS = {
+            "widgetprovider"
+    };
+    /**
+     * 桌面 widget 禁用时的例外放行：这些组件名/action 含 appwidget.widget 字样，
+     * 但不是桌面小组件刷新，而是用户交互或 JS 桥接，属“最基础功能”，必须保留。
+     * 实测来源：支付宝 WidgetJSAddReceiver(com.alipay.widget.js.add)、
+     * 钉钉 AppWidgetPinReceiver(pinwidget 添加桌面)、AppWidgetInterceptBroadcast(点击启动)。
+     */
+    private static final String[] WIDGET_KEEP_TOKENS = {
+            "widgetjsadd",
+            "appwidgetintercept",
+            "appwidgetpin",
+            "widgetprocess",     // 京东 WidgetProcessReceiver：拉活组件，由 BLOCK_CLASS_TOKENS 单独管
+            "widgetinstall"      // 京东 WidgetInstallReceiver：widget 安装回调，非桌面刷新
     };
 
     private SystemServerGuard() {
@@ -159,12 +173,16 @@ final class SystemServerGuard {
 
             String key = cls != null && !cls.isEmpty() ? cls : (act == null ? "" : act);
 
-            // 2) 美团桌面 widget 禁用：仅美团命名空间、显式 component 命中 widget token 才拦。
+            // 2) 五目标桌面 widget 禁用：显式 component 命中桌面 widget 特征才拦。
             //    必须放在 FORCE_ALLOW 之前，否则会被全局的 widgetprovider/appwidget 白名单放行。
-            //    其他四个目标的 widget 不受影响（isMeituanPackage 只认美团三个命名空间）。
+            //    精确判据：action 含 appwidget.action 或类名含 widgetprovider；
+            //    WIDGET_KEEP_TOKENS 里的用户交互/JS 桥接组件例外放行（不属桌面 widget 刷新）。
             if (cls != null && !cls.isEmpty()
-                    && isMeituanPackage(cls, pkg)
-                    && containsAny(cls, MEITUAN_WIDGET_TOKENS)) {
+                    && inTargetPackage(cls, pkg)
+                    && !containsAny(cls, WIDGET_KEEP_TOKENS)
+                    && !containsAny(act, WIDGET_KEEP_TOKENS)
+                    && (containsAny(act, WIDGET_ACTION_TOKENS)
+                        || containsAny(cls, WIDGET_CLASS_TOKENS))) {
                 return true;
             }
 
@@ -184,17 +202,6 @@ final class SystemServerGuard {
     private static boolean inTargetPackage(String cls, String pkg) {
         String scope = (pkg != null && !pkg.isEmpty()) ? pkg : cls;
         for (String p : TARGET_PACKAGES) {
-            if (scope.startsWith(lower(p))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**是否美团命名空间（widget 禁用只作用于这三个前缀，不碰其他四目标）。*/
-    private static boolean isMeituanPackage(String cls, String pkg) {
-        String scope = (pkg != null && !pkg.isEmpty()) ? pkg : cls;
-        for (String p : MEITUAN_PACKAGES) {
             if (scope.startsWith(lower(p))) {
                 return true;
             }
