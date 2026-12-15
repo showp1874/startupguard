@@ -15,11 +15,11 @@ import java.util.Locale;
  *  - 只做 BLOCK 一档，没有 DEFER / 延迟补发（system_server 层不做补发）。
  *  - 使用“明确清单 + 强制放行清单”双重约束，默认放行；只拦截实测确认的
  *    推送 / 拉活 / 日志统计静态 Receiver，绝不碰桌面小组件、系统广播、用户交互组件。
- *  - 目标仅限四个受管 App 的包名命名空间，外部包广播一律放行。
+ *  - 目标仅限五个受管 App 的包名命名空间，外部包广播一律放行。
  */
 final class SystemServerGuard {
 
-    /**受管目标包名前缀：只有 component 落在这四个命名空间才进入判定。*/
+    /**受管目标包名前缀：只有 component 落在这五个命名空间才进入判定。*/
     private static final String[] TARGET_PACKAGES = {
             "com.jingdong.app.mall",
             "com.jingdong.common",
@@ -33,12 +33,15 @@ final class SystemServerGuard {
             "com.alibaba.laiwang",
             "com.autonavi.",
             "com.taobao.accs",
-            "com.taobao.agoo"
+            "com.taobao.agoo",
+            "com.sankuai.",
+            "com.meituan.",
+            "com.dianping."
     };
 
     /**
      * 明确 BLOCK 的静态 Receiver 类名片段（对 component className 做 contains，大小写不敏感）。
-     * 来源：四个目标 manifest 的 <receiver> 实测清单，只挑推送/拉活/日志统计类，
+     * 来源：五个目标 manifest 的 <receiver> 实测清单，只挑推送/拉活/日志统计类，
      * 排除所有 WidgetProvider / 用户交互 / 系统功能组件。
      */
     private static final String[] BLOCK_CLASS_TOKENS = {
@@ -80,6 +83,13 @@ final class SystemServerGuard {
             "wakeupreceiver",
             "servicereceiver",
             "agoocommondreceiver",
+            // 美团/大众点评：厂商推送 + hades 自启 + dpmtpush 拉活
+            "mipushmessagereceiver",
+            "pinbootreceiver",
+            "pushstartreceiver",
+            "pushwakeupjob",
+            "novelpushreceiver",
+            "mzpushreceiver_decorated",
             // 通用日志/监控 Receiver
             "logreceiver",
             "clientmonitor"
@@ -101,6 +111,21 @@ final class SystemServerGuard {
             "scanface",
             "voicehelper",
             "accountprovider"
+    };
+
+    /**
+     * 美团专属：桌面 widget 禁用（用户 2026-12-15 明确要求“禁用桌面 widget，只保留最基础功能”）。
+     * 放在 FORCE_ALLOW 之前判定，覆盖全局的 widgetprovider/appwidget 白名单；
+     * 仅命中美团命名空间（com.sankuai./com.meituan./com.dianping.），其他四目标 widget 维持放行。
+     * 实测类名 mf_mt.txt：Xiaomi22FeatureWidget / UniversalWidget22 / HonorScanWidgetProvider 等均含 “widget”。
+     */
+    private static final String[] MEITUAN_WIDGET_TOKENS = {
+            "widget"
+    };
+    private static final String[] MEITUAN_PACKAGES = {
+            "com.sankuai.",
+            "com.meituan.",
+            "com.dianping."
     };
 
     private SystemServerGuard() {
@@ -132,13 +157,23 @@ final class SystemServerGuard {
                 }
             }
 
-            // 2) 强制放行优先。
             String key = cls != null && !cls.isEmpty() ? cls : (act == null ? "" : act);
+
+            // 2) 美团桌面 widget 禁用：仅美团命名空间、显式 component 命中 widget token 才拦。
+            //    必须放在 FORCE_ALLOW 之前，否则会被全局的 widgetprovider/appwidget 白名单放行。
+            //    其他四个目标的 widget 不受影响（isMeituanPackage 只认美团三个命名空间）。
+            if (cls != null && !cls.isEmpty()
+                    && isMeituanPackage(cls, pkg)
+                    && containsAny(cls, MEITUAN_WIDGET_TOKENS)) {
+                return true;
+            }
+
+            // 3) 强制放行优先。
             if (containsAny(key, FORCE_ALLOW_TOKENS)) {
                 return false;
             }
 
-            // 3) 明确清单命中才 BLOCK。
+            // 4) 明确清单命中才 BLOCK。
             return containsAny(key, BLOCK_CLASS_TOKENS);
         } catch (Throwable t) {
             // system_server 内绝不因我们的逻辑抛异常影响系统：fail-open。
@@ -149,6 +184,17 @@ final class SystemServerGuard {
     private static boolean inTargetPackage(String cls, String pkg) {
         String scope = (pkg != null && !pkg.isEmpty()) ? pkg : cls;
         for (String p : TARGET_PACKAGES) {
+            if (scope.startsWith(lower(p))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**是否美团命名空间（widget 禁用只作用于这三个前缀，不碰其他四目标）。*/
+    private static boolean isMeituanPackage(String cls, String pkg) {
+        String scope = (pkg != null && !pkg.isEmpty()) ? pkg : cls;
+        for (String p : MEITUAN_PACKAGES) {
             if (scope.startsWith(lower(p))) {
                 return true;
             }
@@ -167,7 +213,9 @@ final class SystemServerGuard {
                 "com.jingdong.app.mall.bundle.jdattract.action_jd_attract_start_push",
                 "com.huawei.android.push.intent.registration",
                 "com.xiaomi.push.ping_timer",
-                "com.alipay.push.direct.initial"
+                "com.alipay.push.direct.initial",
+                "com.xiaomi.mipush.receive_message",
+                "com.meituan.android.hades.action.self.boot"
         };
         for (String a : actions) {
             if (act.equals(a)) {

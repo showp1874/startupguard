@@ -14,6 +14,9 @@ import java.util.Map;
  *   高德 —— 2026-12-14 对 com.autonavi.minimap 17.06.0.2022 的实测
  *             （amap_proc_inventory.txt：从官方 XAPK 切出的主 APK 解 Manifest，
  *              13 个独立进程 + 组件逐项列出）。
+ *   美团 —— 2026-12-15 对 com.sankuai.meituan 12.71.202 的实测
+ *             （mf_mt.txt：从设备实际安装的 base.apk 解 Manifest，
+ *              105 receiver + 114 service；厂商推送 + 自启 + 保活）。
  */
 public final class Targets {
 
@@ -54,6 +57,7 @@ public final class Targets {
         m.put(ALIPAY.packageName, ALIPAY);
         m.put(DINGTALK.packageName, DINGTALK);
         m.put(AMAP.packageName, AMAP);
+        m.put(MEITUAN.packageName, MEITUAN);
         return m;
     }
 
@@ -261,7 +265,72 @@ public final class Targets {
             .protectionMs(12000)
             .build();
 
-    // 必须在 JD / ALIPAY / DINGTALK / AMAP 之后声明：Java 按源码顺序初始化静态字段，
+    // ---------------- 美团（12.71.202，保守：只拦厂商推送/自启/保活，支付与外卖核心全放行）----------------
+    // 实测 mf_mt.txt（设备实际安装 base.apk，105 receiver + 114 service）：
+    //   推送进程 :dppushservice（小米/华为/魅族/荣耀厂商通道）、:pushchannelj（小米场景推送）、
+    //   :PinProcess（hades 自启/保活：PinBootReceiver/QAReceiver/PinMonitorService + 桌面组件）、
+    //   :pushservice（HMS）、:uploadLogProcess、:kssdk_remote（广告 SDK）。
+    // 敏感面：外卖下单/支付/登录/扫码/地图导航（美团=生活服务+支付，与支付宝同等级保守）。
+    // 桌面 widget 禁用（用户 2026-12-15 明确要求）：widget 组件从 never 白名单移入 unused 拦截，
+    //   defaultBlockUnused 打开；system_server 层另有美团专属 widget 前置 BLOCK（覆盖全局 FORCE_ALLOW）。
+    //   实测 mf_mt.txt：所有 widget 类名路径含小写 ".widget."（Xiaomi22FeatureWidget/UniversalWidget22/
+    //   HonorScanWidgetProvider 等），故 token 用 "widget" 全量命中。
+    private static final TargetConfig MEITUAN = TargetConfig
+            .builder("com.sankuai.meituan", "美团")
+            .shortName("MEITUAN")
+            .push(
+                    // 厂商推送 SDK（:dppushservice / 主进程）
+                    "com.xiaomi.push", "com.xiaomi.mipush", "PingReceiver",
+                    "PushMessageHandler", "MessageHandleService", "XMJobService",
+                    "MiPushMessageReceiver", "XMPushService", "XMScenePushService",
+                    "com.huawei.hms.push", "com.huawei.android.pushagent", "HmsMsgService",
+                    "PushMsgReceiver", "PushReceiver", "DpHmsMessageService",
+                    "com.hihonor.push", "DpHonorMessageService", "HonorPushService",
+                    "com.heytap.msp.push", "OPPOPushService", "DataMessageCallbackService",
+                    "com.vivo.push", "CommandClientService", "VIVOReceiverImpl",
+                    "com.meizu", "MZPushReceiver", "MzPushSystemReceiver",
+                    "MzPushSystemReceiver_Decorated", "MeizuPushReceiver",
+                    // 美团自有推送通道（dianping dpmtpush）
+                    "com.dianping.dpmtpush", "PushTokenReceiver", "PushStartReceiver",
+                    "PushStartService", "PushWakeUpJob", "DPPushService",
+                    "PushMessageReceiver", "com.dianping.base.push",
+                    // hades 自启/保活（:PinProcess）
+                    "PinBootReceiver", "PinMonitorService", "QAReceiver",
+                    "com.meituan.android.hades.action.alarm"
+            )
+            .idle(
+                    // 日志 / 统计 / 监控后台
+                    "com.dianping.networklog", "com.meituan.android.common.statistics",
+                    "LeaderService", "com.alibaba.analytics", "AnalyticsService",
+                    "com.meituan.android.hades.partner.OPerfOptimizeService",
+                    "com.meituan.android.hades.partner.VPerfOptimizeService"
+            )
+            .unused(
+                    // 桌面 widget 禁用：所有 widget 类名路径含 ".widget."（大小写敏感，Rules.containsAny）
+                    "widget", "WidgetProvider", "AppWidget", "widgetProvider"
+            )
+            .defer()    // 无已验证需延迟补发的组件
+            .never(
+                    // 核心交易：外卖/团购/酒店/下单/支付/收银台/扫码
+                    "PayActivity", "Payment", "Cashier", "cashier", ".pay.",
+                    "Checkout", "OrderActivity", "SubmitOrder", "TradeActivity",
+                    "ScanActivity", "ScanCode", "Qrcode", "QRCode",
+                    // 登录 / 账号 / 安全
+                    "LoginActivity", "Register", "AccountSafe", "SecurityCenter",
+                    // 地图导航（用户打开即需要）
+                    "MapActivity", "NaviActivity", "NavigationService",
+                    // 启动 / 隐私政策 / 桌面快捷方式（非 widget，保留）/ dexopt / 渲染沙箱
+                    "LaunchActivity", "MainActivity", "PrivacyPolicyActivity",
+                    "ShortcutBroadcastReceiver",
+                    "EventReceiver", "FenceReceiver", "PhoneCallBroadcastReceiver",
+                    "DexOptService", "ProfileInstallReceiver", "androidx.startup",
+                    "gpu_process", "sandboxed"
+            )
+            .defaults(true, true, true)  // unused 打开：桌面 widget 禁用
+            .protectionMs(12000)
+            .build();
+
+    // 必须在 JD / ALIPAY / DINGTALK / AMAP / MEITUAN 之后声明：Java 按源码顺序初始化静态字段，
     // build() 依赖这些常量已构建完成，否则读到 null（0.5.0 曾因此 NPE 全量失效）。
     private static final Map<String, TargetConfig> BY_PACKAGE = build();
 }
