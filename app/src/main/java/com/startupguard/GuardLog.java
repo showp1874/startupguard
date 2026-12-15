@@ -43,6 +43,11 @@ public final class GuardLog {
         }
     }
 
+    /**关键摘要：release 也保留，每进程一条，用于只读日志确认 hook 是否装上。*/
+    public static void summary(String msg) {
+        emit(Log.INFO, msg);
+    }
+
     /**关键错误：release 也保留，用于确认 hook 是否静默失效。*/
     public static void e(String msg) {
         emit(Log.ERROR, msg);

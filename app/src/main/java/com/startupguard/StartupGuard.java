@@ -65,12 +65,16 @@ public final class StartupGuard extends TargetBase {
             cfg = target;
             guard.log("installing into " + proc + " api=" + Build.VERSION.SDK_INT
                     + " fallbackTiers=primary/secondary/generic");
-            guard.safe("application", () -> guard.hookApplication(classLoader));
-            guard.safe("contextImpl", () -> guard.hookContextImpl(classLoader));
-            guard.safe("providerTiming", () -> guard.hookProviderTiming(classLoader));
+            boolean app = guard.safe("application", () -> guard.hookApplication(classLoader));
+            boolean ctx = guard.safe("contextImpl", () -> guard.hookContextImpl(classLoader));
+            boolean prov = guard.safe("providerTiming", () -> guard.hookProviderTiming(classLoader));
             guard.log("installed into " + proc
                     + " blockPush=" + blockPush + " blockIdle=" + blockIdle
                     + " blockUnused=" + blockUnused);
+            HookAudit.readyApp(target,
+                    proc + " api=" + Build.VERSION.SDK_INT,
+                    "application:" + app + ",contextImpl:" + ctx + ",providerTiming:" + prov,
+                    blockPush, blockIdle, blockUnused);
         } catch (Throwable t) {
             // 失败回滚：不清掉已挂上的 hook（无法安全卸载），但允许后续重试安装剩余部分。
             INSTALLING.set(false);
@@ -87,11 +91,14 @@ public final class StartupGuard extends TargetBase {
         currentModule = module;
     }
 
-    private void safe(String stage, Runnable body) {
+    /**返回该阶段是否成功，供 HOOK_READY 摘要汇总；异常仍 fail-open。*/
+    private boolean safe(String stage, Runnable body) {
         try {
             body.run();
+            return true;
         } catch (Throwable t) {
             logError("stage " + stage + " failed (fail-open): " + t);
+            return false;
         }
     }
 
@@ -163,7 +170,10 @@ public final class StartupGuard extends TargetBase {
                             blockPush, blockIdle, blockUnused);
                     if (verdict.decision == Rules.Decision.BLOCK
                             && !StartupQueue.get().isDisabled()) {
-                        StartupQueue.get().countBlocked(intent, verdict.tier);
+                        StartupQueue.get().countBlocked(intent, verdict.tier,
+                                chain.getThisObject() instanceof Context
+                                        ? (Context) chain.getThisObject() : null,
+                                tag());
                         return false; // 旧 param.setResult(false) 等价
                     }
                     // DEFER 的 bind 缺少连接与 flags，无法可靠重放，一律放行（fail-open）。
@@ -212,7 +222,10 @@ public final class StartupGuard extends TargetBase {
                 }
                 if (verdict.decision == Rules.Decision.BLOCK) {
                     if (!StartupQueue.get().isDisabled()) {
-                        StartupQueue.get().countBlocked(intent, verdict.tier);
+                        StartupQueue.get().countBlocked(intent, verdict.tier,
+                                chain.getThisObject() instanceof Context
+                                        ? (Context) chain.getThisObject() : null,
+                                guard.tag());
                         return null; // 不调 proceed == 旧 setResult(null)
                     }
                     return chain.proceed();

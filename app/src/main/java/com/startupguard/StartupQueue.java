@@ -72,10 +72,9 @@ public final class StartupQueue {
         return disabled;
     }
 
-    void countBlocked(Intent intent, int tier) {
+    void countBlocked(Intent intent, int tier, Context ctx, String tag) {
         blocked++;
-        GuardLog.i(Rules.TAG + " BLOCK " + Rules.shortName(intent)
-                + " tier=" + tier + " (total blocked=" + blocked + ")");
+        HookAudit.blockApp(tag, intent, tier, blocked, ctx);
     }
 
     /**

@@ -58,55 +58,75 @@ public final class ModuleMain extends XposedModule {
             // 参考社区实践（fcmfix/BroadcastFix）：hook 实际执行体 broadcastIntentLocked，
             // 它汇聚所有广播，比 public wrapper 更可靠。Android 15+ 逻辑迁到 BroadcastController，
             // 这里先按 AMS 定位；找不到则 fail-open（后续版本可加 BroadcastController 候选）。
-            Class<?> ams = Class.forName("com.android.server.am.ActivityManagerService", false, cl);
-            Method target = findBroadcastMethod(ams);
-            if (target == null) {
-                log(android.util.Log.WARN, Rules.TAG,
-                        "AMS broadcast method not found, system_server hook skipped (fail-open)");
-                return;
-            }
-            final int intentIndex = intentArgIndex(target);
-            if (intentIndex < 0) {
-                log(android.util.Log.WARN, Rules.TAG,
-                        "AMS broadcast Intent arg not found, skip (fail-open) method=" + target.getName());
-                return;
-            }
-            log(android.util.Log.INFO, Rules.TAG,
-                    "AMS broadcast hook target=" + target.getName()
-                            + " params=" + target.getParameterCount()
-                            + " intentIndex=" + intentIndex);
-
-            hook((Executable) target).intercept(chain -> {
-                try {
-                    Object arg = chain.getArg(intentIndex);
-                    if (!(arg instanceof Intent)) {
-                        return chain.proceed();
+            Method target = null;
+            int intentIndex = -1;
+            String error = null;
+            try {
+                Class<?> ams = Class.forName("com.android.server.am.ActivityManagerService", false, cl);
+                target = findBroadcastMethod(ams);
+                if (target == null) {
+                    error = "AMS broadcast method not found";
+                } else {
+                    intentIndex = intentArgIndex(target);
+                    if (intentIndex < 0) {
+                        error = "AMS broadcast Intent arg not found method=" + target.getName();
                     }
-                    Intent intent = (Intent) arg;
-                    String action = intent.getAction();
-                    ComponentName cn = intent.getComponent();
-                    String cls = cn == null ? null : cn.getClassName();
-                    String pkg = cn == null ? null : cn.getPackageName();
-                    if (SystemServerGuard.shouldBlock(action, cls, pkg)) {
-                        String key = cls == null ? ("action=" + action) : (pkg + "/" + cls);
-                        log(android.util.Log.INFO, Rules.TAG,
-                                "SYS_BLOCK action=" + action + " target=" + key);
-                        // 不调用 proceed() => 原广播投递被阻断；broadcastIntent 返回 0。
-                        return 0;
-                    }
-                    return chain.proceed();
-                } catch (Throwable t) {
-                    // 拦截体内任何异常都 fail-open，绝不把异常抛回 system_server。
-                    try {
-                        log(android.util.Log.WARN, Rules.TAG,
-                                "SYS hook error, fail-open: " + t);
-                    } catch (Throwable ignored) {
-                    }
-                    return chain.proceed();
                 }
-            });
-            log(android.util.Log.INFO, Rules.TAG, "AMS broadcast BLOCK hook installed");
+            } catch (Throwable t) {
+                error = "resolve AMS failed: " + t;
+            }
+
+            boolean installed = false;
+            if (error == null) {
+                final int idx = intentIndex;
+                try {
+                    hook((Executable) target).intercept(chain -> {
+                        try {
+                            Object arg = chain.getArg(idx);
+                            if (!(arg instanceof Intent)) {
+                                return chain.proceed();
+                            }
+                            Intent intent = (Intent) arg;
+                            String action = intent.getAction();
+                            ComponentName cn = intent.getComponent();
+                            String cls = cn == null ? null : cn.getClassName();
+                            String pkg = cn == null ? null : cn.getPackageName();
+                            if (SystemServerGuard.shouldBlock(action, cls, pkg)) {
+                                HookAudit.blockSystem(intent, action,
+                                        pkg == null ? "?" : pkg, cls == null ? "action" : cls);
+                                // 不调用 proceed() => 原广播投递被阻断；broadcastIntent 返回 0。
+                                return 0;
+                            }
+                            return chain.proceed();
+                        } catch (Throwable t) {
+                            // 拦截体内任何异常都 fail-open，绝不把异常抛回 system_server。
+                            try {
+                                log(android.util.Log.WARN, Rules.TAG,
+                                        "SYS hook error, fail-open: " + t);
+                            } catch (Throwable ignored) {
+                            }
+                            return chain.proceed();
+                        }
+                    });
+                    installed = true;
+                } catch (Throwable t) {
+                    error = "install intercept failed: " + t;
+                }
+            }
+
+            long props = getFrameworkProperties();
+            HookAudit.readySystem(true, props,
+                    (props & XposedInterface.PROP_CAP_SYSTEM) != 0,
+                    target == null ? "none" : target.getName(),
+                    target == null ? 0 : target.getParameterCount(),
+                    intentIndex, installed, error);
+            if (!installed) {
+                log(android.util.Log.WARN, Rules.TAG,
+                        "system_server hook skipped (fail-open) reason=" + error);
+            }
         } catch (Throwable t) {
+            HookAudit.readySystem(true, getFrameworkProperties(), false, "none", 0, -1, false,
+                    "onSystemServerStarting failed: " + t);
             log(android.util.Log.WARN, Rules.TAG,
                     "onSystemServerStarting hook install failed (fail-open): " + t);
         }

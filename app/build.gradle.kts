@@ -26,8 +26,8 @@ android {
         // libxposed API 102 要求 minSdk 26（legacy API 82 时是 24）。
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.0.0-sysblock"
+        versionCode = 19
+        versionName = "1.0.0-audit"
         // 默认关闭详细日志；debug 构建在下方覆盖为 true。
         buildConfigField("boolean", "LOG_ENABLED", "false")
     }
