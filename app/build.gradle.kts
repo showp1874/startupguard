@@ -1,1 +1,68 @@
-cGx1Z2lucyB7CiAgICBpZCgiY29tLmFuZHJvaWQuYXBwbGljYXRpb24iKQp9CgphbmRyb2lkIHsKICAgIG5hbWVzcGFjZSA9ICJjb20uc3RhcnR1cGd1YXJkIgogICAgY29tcGlsZVNkayA9IDM0CgogICAgLy8gQUdQIDgg6buY6K6k5YWz6ZetIEJ1aWxkQ29uZmlnIOeUn+aIkO+8m0d1YXJkTG9nIOmcgOimgSBMT0dfRU5BQkxFROOAggogICAgYnVpbGRGZWF0dXJlcyB7CiAgICAgICAgYnVpbGRDb25maWcgPSB0cnVlCiAgICB9CgogICAgc2lnbmluZ0NvbmZpZ3MgewogICAgICAgIGNyZWF0ZSgiZ3VhcmQiKSB7CiAgICAgICAgICAgIHN0b3JlRmlsZSA9IHJvb3RQcm9qZWN0LmZpbGUoImtleXN0b3JlL3N0YXJ0dXBndWFyZC5wMTIiKQogICAgICAgICAgICBzdG9yZVBhc3N3b3JkID0gInN0YXJ0dXBndWFyZCIKICAgICAgICAgICAga2V5QWxpYXMgPSAic3RhcnR1cGd1YXJkIgogICAgICAgICAgICBrZXlQYXNzd29yZCA9ICJzdGFydHVwZ3VhcmQiCiAgICAgICAgICAgIHN0b3JlVHlwZSA9ICJQS0NTMTIiCiAgICAgICAgfQogICAgfQoKICAgIGRlZmF1bHRDb25maWcgewogICAgICAgIGFwcGxpY2F0aW9uSWQgPSAiY29tLnN0YXJ0dXBndWFyZCIKICAgICAgICAvLyBsaWJ4cG9zZWQgQVBJIDEwMiDopoHmsYIgbWluU2RrIDI277yIbGVnYWN5IEFQSSA4MiDml7bmmK8gMjTvvInjgIIKICAgICAgICBtaW5TZGsgPSAyNgogICAgICAgIHRhcmdldFNkayA9IDM0CiAgICAgICAgdmVyc2lvbkNvZGUgPSAyMgogICAgICAgIHZlcnNpb25OYW1lID0gIjEuMy4wLWRvdXlpbiIKICAgICAgICAvLyDpu5jorqTlhbPpl63or6bnu4bml6Xlv5fvvJtkZWJ1ZyDmnoTlu7rlnKjkuIvmlrnopobnm5bkuLogdHJ1ZeOAggogICAgICAgIGJ1aWxkQ29uZmlnRmllbGQoImJvb2xlYW4iLCAiTE9HX0VOQUJMRUQiLCAiZmFsc2UiKQogICAgfQoKICAgIGJ1aWxkVHlwZXMgewogICAgICAgIGdldEJ5TmFtZSgiZGVidWciKSB7CiAgICAgICAgICAgIGlzTWluaWZ5RW5hYmxlZCA9IGZhbHNlCiAgICAgICAgICAgIHNpZ25pbmdDb25maWcgPSBzaWduaW5nQ29uZmlncy5nZXRCeU5hbWUoImd1YXJkIikKICAgICAgICAgICAgYnVpbGRDb25maWdGaWVsZCgiYm9vbGVhbiIsICJMT0dfRU5BQkxFRCIsICJ0cnVlIikKICAgICAgICB9CiAgICAgICAgZ2V0QnlOYW1lKCJyZWxlYXNlIikgewogICAgICAgICAgICBpc01pbmlmeUVuYWJsZWQgPSBmYWxzZQogICAgICAgICAgICBzaWduaW5nQ29uZmlnID0gc2lnbmluZ0NvbmZpZ3MuZ2V0QnlOYW1lKCJndWFyZCIpCiAgICAgICAgICAgIGJ1aWxkQ29uZmlnRmllbGQoImJvb2xlYW4iLCAiTE9HX0VOQUJMRUQiLCAiZmFsc2UiKQogICAgICAgIH0KICAgIH0KCiAgICBjb21waWxlT3B0aW9ucyB7CiAgICAgICAgc291cmNlQ29tcGF0aWJpbGl0eSA9IEphdmFWZXJzaW9uLlZFUlNJT05fMTcKICAgICAgICB0YXJnZXRDb21wYXRpYmlsaXR5ID0gSmF2YVZlcnNpb24uVkVSU0lPTl8xNwogICAgfQoKICAgIGxpbnQgewogICAgICAgIGFib3J0T25FcnJvciA9IGZhbHNlCiAgICB9CgogICAgcGFja2FnaW5nIHsKICAgICAgICByZXNvdXJjZXMgewogICAgICAgICAgICAvLyDlv4XpobvmioogbGlieHBvc2VkIOWFpeWPo+a4heWNleWQiOi/myBBUEvvvIzlkKbliJnmoYbmnrbmib7kuI3liLDlhaXlj6PnsbvjgIIKICAgICAgICAgICAgbWVyZ2VzICs9ICJNRVRBLUlORi94cG9zZWQvKiIKICAgICAgICB9CiAgICB9Cn0KCmRlcGVuZGVuY2llcyB7CiAgICAvLyDnjrDku6MgQVBJ77yIT2tIdHRwIOW8jyBIb29rZXIg6ZO+77yJ77ybQVBJXzEwMiDkuIvkuI3lvpflho3osIPnlKggbGVnYWN5IGRlLnJvYnYuYW5kcm9pZC54cG9zZWTjgIIKICAgIGNvbXBpbGVPbmx5KCJpby5naXRodWIubGlieHBvc2VkOmFwaToxMDIuMC4wIikKfQo=
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "com.startupguard"
+    compileSdk = 34
+
+    // AGP 8 默认关闭 BuildConfig 生成；GuardLog 需要 LOG_ENABLED。
+    buildFeatures {
+        buildConfig = true
+    }
+
+    signingConfigs {
+        create("guard") {
+            storeFile = rootProject.file("keystore/startupguard.p12")
+            storePassword = "startupguard"
+            keyAlias = "startupguard"
+            keyPassword = "startupguard"
+            storeType = "PKCS12"
+        }
+    }
+
+    defaultConfig {
+        applicationId = "com.startupguard"
+        // libxposed API 102 要求 minSdk 26（legacy API 82 时是 24）。
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 22
+        versionName = "1.3.0-douyin"
+        // 默认关闭详细日志；debug 构建在下方覆盖为 true。
+        buildConfigField("boolean", "LOG_ENABLED", "false")
+    }
+
+    buildTypes {
+        getByName("debug") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("guard")
+            buildConfigField("boolean", "LOG_ENABLED", "true")
+        }
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("guard")
+            buildConfigField("boolean", "LOG_ENABLED", "false")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = false
+    }
+
+    packaging {
+        resources {
+            // 必须把 libxposed 入口清单合进 APK，否则框架找不到入口类。
+            merges += "META-INF/xposed/*"
+        }
+    }
+}
+
+dependencies {
+    // 现代 API（OkHttp 式 Hooker 链）；API_102 下不得再调用 legacy de.robv.android.xposed。
+    compileOnly("io.github.libxposed:api:102.0.0")
+}

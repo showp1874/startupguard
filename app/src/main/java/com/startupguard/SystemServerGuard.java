@@ -1,1 +1,271 @@
-cGFja2FnZSBjb20uc3RhcnR1cGd1YXJkOwoKaW1wb3J0IGFuZHJvaWQuY29udGVudC5Db21wb25lbnROYW1lOwppbXBvcnQgYW5kcm9pZC5jb250ZW50LkludGVudDsKCmltcG9ydCBqYXZhLnV0aWwuTG9jYWxlOwoKLyoqCiAqIHN5c3RlbV9zZXJ2ZXIg5bGC5bm/5pKt5oum5oiq77yaaG9vayBBY3Rpdml0eU1hbmFnZXJTZXJ2aWNlLmJyb2FkY2FzdEludGVudO+8jAogKiDpmLvmlq3igJzlpJbpg6gvc3lzdGVtIOaKlemAkue7meebruaghyBBcHAg6Z2Z5oCBIFJlY2VpdmVyIOeahOmdnuW/heimgeaOqOmAgS/mi4nmtLvlub/mkq3igJ3jgIIKICoKICog6K6+6K6h57qi57q/77yI5LiOIEFwcCDov5vnqIvlhoUgaG9vayDnmoTljLrliKvvvInvvJoKICogIC0g6L+Z6YeM6LeR5ZyoIHN5c3RlbV9zZXJ2ZXLvvIh1aWQgMTAwMO+8ie+8jOS7u+S9leW8guW4uOmDveWPr+iDveW9seWTjeaVtOacuu+8jOaVheWFqOeoiyBmYWlsLW9wZW7vvJoKICogICAg5omA5pyJ5Y+N5bCEL+exu+Wei+i9rOaNoumDveWMheWcqCB0cnktY2F0Y2gg6YeM77yM5Ye66ZSZ5LiA5b6L5pS+6KGM77yI5LiN6Zi75pat77yJ44CCCiAqICAtIOWPquWBmiBCTE9DSyDkuIDmoaPvvIzmsqHmnIkgREVGRVIgLyDlu7bov5/ooaXlj5HvvIhzeXN0ZW1fc2VydmVyIOWxguS4jeWBmuihpeWPke+8ieOAggogKiAgLSDkvb/nlKjigJzmmI7noa7muIXljZUgKyDlvLrliLbmlL7ooYzmuIXljZXigJ3lj4zph43nuqbmnZ/vvIzpu5jorqTmlL7ooYzvvJvlj6rmi6bmiKrlrp7mtYvnoa7orqTnmoQKICogICAg5o6o6YCBIC8g5ouJ5rS7IC8g5pel5b+X57uf6K6h6Z2Z5oCBIFJlY2VpdmVy77yM57ud5LiN56Kw5qGM6Z2i5bCP57uE5Lu244CB57O757uf5bm/5pKt44CB55So5oi35Lqk5LqS57uE5Lu244CCCiAqICAtIOebruagh+S7hemZkOS6lOS4quWPl+euoSBBcHAg55qE5YyF5ZCN5ZG95ZCN56m66Ze077yM5aSW6YOo5YyF5bm/5pKt5LiA5b6L5pS+6KGM44CCCiAqLwpmaW5hbCBjbGFzcyBTeXN0ZW1TZXJ2ZXJHdWFyZCB7CgogICAgLyoq5Y+X566h55uu5qCH5YyF5ZCN5YmN57yA77ya5Y+q5pyJIGNvbXBvbmVudCDokL3lnKjov5nkupTkuKrlkb3lkI3nqbrpl7TmiY3ov5vlhaXliKTlrprjgIIqLwogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgU3RyaW5nW10gVEFSR0VUX1BBQ0tBR0VTID0gewogICAgICAgICAgICAiY29tLmppbmdkb25nLmFwcC5tYWxsIiwKICAgICAgICAgICAgImNvbS5qaW5nZG9uZy5jb21tb24iLAogICAgICAgICAgICAiY29tLmppbmdkb25nLmpkcHVzaCIsCiAgICAgICAgICAgICJjb20uamluZ2RvbmcuamQubGliLnB1c2giLAogICAgICAgICAgICAiY29tLmppbmdkb25nLm1hbnRvIiwKICAgICAgICAgICAgImNvbS5lZy5hbmRyb2lkLkFsaXBheUdwaG9uZSIsCiAgICAgICAgICAgICJjb20uYWxpcGF5LiIsCiAgICAgICAgICAgICJjb20uYWxpYmFiYS5hbmRyb2lkLnJpbWV0IiwKICAgICAgICAgICAgImNvbS5hbGliYWJhLmFsaW1laSIsCiAgICAgICAgICAgICJjb20uYWxpYmFiYS5sYWl3YW5nIiwKICAgICAgICAgICAgImNvbS5hdXRvbmF2aS4iLAogICAgICAgICAgICAiY29tLnRhb2Jhby5hY2NzIiwKICAgICAgICAgICAgImNvbS50YW9iYW8uYWdvbyIsCiAgICAgICAgICAgICJjb20uc2Fua3VhaS4iLAogICAgICAgICAgICAiY29tLm1laXR1YW4uIiwKICAgICAgICAgICAgImNvbS5kaWFucGluZy4iLAogICAgICAgICAgICAvLyDmipbpn7PvvIg0MS42LjDvvInvvJrkuLvljIUgKyDlrZfoioLlkb3lkI3nqbrpl7TvvIg0Ny80OSDmoYzpnaIgd2lkZ2V0IOWcqOatpO+8jOWKoOWQjuWNs+WPl+mAmueUqCB3aWRnZXQg56aB55So77yJCiAgICAgICAgICAgICJjb20uc3MuYW5kcm9pZC51Z2MuYXdlbWUiLAogICAgICAgICAgICAiY29tLmJ5dGVkYW5jZS4iLAogICAgICAgICAgICAiY29tLmV4YW1wbGUudWcuZXhwbG9yZSIgICAvLyDmipbpn7PlhoXnva7mmbrog73ljaHniYcgV2lkZ2V0UmVmcmVzaFJlY2VpdmVyCiAgICB9OwoKICAgIC8qKgogICAgICog5piO56GuIEJMT0NLIOeahOmdmeaAgSBSZWNlaXZlciDnsbvlkI3niYfmrrXvvIjlr7kgY29tcG9uZW50IGNsYXNzTmFtZSDlgZogY29udGFpbnPvvIzlpKflsI/lhpnkuI3mlY/mhJ/vvInjgIIKICAgICAqIOadpea6kO+8muS6lOS4quebruaghyBtYW5pZmVzdCDnmoQgPHJlY2VpdmVyPiDlrp7mtYvmuIXljZXvvIzlj6rmjJHmjqjpgIEv5ouJ5rS7L+aXpeW/l+e7n+iuoeexu++8jAogICAgICog5o6S6Zmk5omA5pyJIFdpZGdldFByb3ZpZGVyIC8g55So5oi35Lqk5LqSIC8g57O757uf5Yqf6IO957uE5Lu244CCCiAgICAgKi8KICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIFN0cmluZ1tdIEJMT0NLX0NMQVNTX1RPS0VOUyA9IHsKICAgICAgICAgICAgLy8g5Lqs5Lic77ya6aKE5Yqg6L295ouJ5rS7ICsg5o6o6YCBCiAgICAgICAgICAgICJtYW50b21wcmVjZWl2ZXIiLAogICAgICAgICAgICAiYWJzcmVjZWl2ZXIiLAogICAgICAgICAgICAiamRhdHRyYWN0Z3VpZGVyZWNlaXZlciIsCiAgICAgICAgICAgICJ3aWRnZXRwcm9jZXNzcmVjZWl2ZXIiLAogICAgICAgICAgICAic3RhcnRwdXNocmVjZWl2ZXIiLAogICAgICAgICAgICAiaW5zdGFsbHJlY2VpdmVyIiwKICAgICAgICAgICAgImpkcHVzaF9uZXciLAogICAgICAgICAgICAicHVzaG1lc3NhZ2VyZWNlaXZlciIsCiAgICAgICAgICAgICJwdXNobG9ncmVjZWl2ZXIiLAogICAgICAgICAgICAibWFpbnByb2NyZWNlaXZlciIsCiAgICAgICAgICAgICJhbGFybXJlY2VpdmVyIiwKICAgICAgICAgICAgIm1lc3NhZ2VDZW50ZXJSZWNlaXZlciIsCiAgICAgICAgICAgICJtaXB1c2giLAogICAgICAgICAgICAibXpwdXNoIiwKICAgICAgICAgICAgInB1c2htc2dyZWNlaXZlciIsCiAgICAgICAgICAgICJwdXNocmVjZWl2ZXIiLAogICAgICAgICAgICAvLyDmlK/ku5jlrp3vvJrmjqjpgIEgLyDml6Xlv5fnm5HmjqcgLyDkv53mtLsKICAgICAgICAgICAgImNsaWVudG1vbml0b3J3YWtldXByZWNlaXZlciIsCiAgICAgICAgICAgICJsb2dyZWNlaXZlcmludG9vbHNwcm9jZXNzIiwKICAgICAgICAgICAgImJyb2FkY2FzdGFjdGlvbnJlY2VpdmVyIiwKICAgICAgICAgICAgImpvYnRyaWdnZXJyZWNlaXZlciIsCiAgICAgICAgICAgICJwdXNoZGlyZWN0cmVjZWl2ZXJmb3JwdXNoIiwKICAgICAgICAgICAgInB1c2hpbnRlbGxpZ2VudG1zZ3JlY2VpdmVyIiwKICAgICAgICAgICAgInB1c2hpbnRlbGxpZ2VudGxvY2FscmVjZWl2ZXIiLAogICAgICAgICAgICAicHVzaGludGVsbGlnZW5jZW1lc3NhZ2VyZWNlaXZlciIsCiAgICAgICAgICAgICJsaXRlUHJvY2Vzc0Jvb3RSZWNlaXZlciIsCiAgICAgICAgICAgICJwaW5ncmVjZWl2ZXIiLAogICAgICAgICAgICAibm90aWZpY2F0aW9uY2xpY2tyZWNlaXZlciIsCiAgICAgICAgICAgIC8vIOmSiemSie+8muiQpemUgOaOqOmAgSAvIOWOguWVhuaOqOmAgQogICAgICAgICAgICAiZWFzcHVzaGJyb2FkY2FzdHJlY2VpdmVyIiwKICAgICAgICAgICAgIm1laXp1cHVzaHJlY2VpdmVyIiwKICAgICAgICAgICAgImlubmVyYmVhY29ucmVjZWl2ZXIiLAogICAgICAgICAgICAic3RhcnR1cGJyb2FkY2FzdHJlY2VpdmVyIiwKICAgICAgICAgICAgLy8g6auY5b6377ya5ZSk6YaSIC8g6Zi/6YeM5o6o6YCB6YCa6YGTCiAgICAgICAgICAgICJ3YWtldXByZWNlaXZlciIsCiAgICAgICAgICAgICJzZXJ2aWNlcmVjZWl2ZXIiLAogICAgICAgICAgICAiYWdvb2NvbW1vbmRyZWNlaXZlciIsCiAgICAgICAgICAgIC8vIOe+juWboi/lpKfkvJfngrnor4TvvJrljoLllYbmjqjpgIEgKyBoYWRlcyDoh6rlkK8gKyBkcG10cHVzaCDmi4nmtLsKICAgICAgICAgICAgIm1pcHVzaG1lc3NhZ2VyZWNlaXZlciIsCiAgICAgICAgICAgICJwaW5ib290cmVjZWl2ZXIiLAogICAgICAgICAgICAicHVzaHN0YXJ0cmVjZWl2ZXIiLAogICAgICAgICAgICAicHVzaHdha2V1cGpvYiIsCiAgICAgICAgICAgICJub3ZlbHB1c2hyZWNlaXZlciIsCiAgICAgICAgICAgICJtenB1c2hyZWNlaXZlcl9kZWNvcmF0ZWQiLAogICAgICAgICAgICAvLyDmipbpn7PvvIg0MS42LjDvvInvvJroh6rmnInmjqjpgIEv5ouJ5rS7L+S/oeWPtyBSZWNlaXZlcu+8iOWunua1iyBkb3V5aW5fY29tcG9uZW50cy5qc29u77yJCiAgICAgICAgICAgICJrZWVwcHVzaGxhdW5jaHNlcnZpY2UiLAogICAgICAgICAgICAiYmFja2dyb3VuZHB1c2hzZXJ2aWNlIiwKICAgICAgICAgICAgImJhY2tncm91bmRwdXNodjJzZXJ2aWNlIiwKICAgICAgICAgICAgInJlc3RhcnRhcHBsaWNhdGlvbnNlcnZpY2UiLAogICAgICAgICAgICAicmVzdGFydGFwcGxpY2F0aW9udjJzZXJ2aWNlIiwKICAgICAgICAgICAgInNtcHNpZ25hbHJlY2VpdmVyIiwKICAgICAgICAgICAgImFuZHJvaWRydGltZXJlY2VpdmVyIiwKICAgICAgICAgICAgImRwc2lnbmFscmVjZWl2ZXIiLAogICAgICAgICAgICAiZHByZWNlaXZlciIsCiAgICAgICAgICAgICJzbXByZWNlaXZlciIsCiAgICAgICAgICAgICJoYW5kb2ZmY2xpZW50c2VydmljZSIsCiAgICAgICAgICAgICJkZXB0aHNtYWlucHJvY2Vzc3dhcm11cHNlcnZpY2UiLAogICAgICAgICAgICAvLyDpgJrnlKjml6Xlv5cv55uR5o6nIFJlY2VpdmVyCiAgICAgICAgICAgICJsb2dyZWNlaXZlciIsCiAgICAgICAgICAgICJjbGllbnRtb25pdG9yIgogICAgfTsKCiAgICAvKirlvLrliLbmlL7ooYzvvJrov5nkupvljbPkvr/lkb3kuK3kuIrpnaLnmoQgdG9rZW4g5Lmf5LiN6IO95oum77yId2lkZ2V0IC8g57O757ufIC8g55So5oi35Lqk5LqS77yJ44CCKi8KICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIFN0cmluZ1tdIEZPUkNFX0FMTE9XX1RPS0VOUyA9IHsKICAgICAgICAgICAgIndpZGdldHByb3ZpZGVyIiwKICAgICAgICAgICAgImFwcHdpZGdldCIsCiAgICAgICAgICAgICJwcm9maWxlaW5zdGFsbGVyIiwKICAgICAgICAgICAgInNob3J0Y3V0IiwKICAgICAgICAgICAgInZvaXBjYWxsIiwKICAgICAgICAgICAgIm1lZGFidXR0b24iLAogICAgICAgICAgICAibWVkaWFidXR0b24iLAogICAgICAgICAgICAicGhvbmVzdGF0ZSIsCiAgICAgICAgICAgICJibHVldG9vdGgiLAogICAgICAgICAgICAiY2VydHBheSIsCiAgICAgICAgICAgICJjYXNoaWVyIiwKICAgICAgICAgICAgInNjYW5mYWNlIiwKICAgICAgICAgICAgInZvaWNlaGVscGVyIiwKICAgICAgICAgICAgImFjY291bnRwcm92aWRlciIKICAgIH07CgogICAgLyoqCiAgICAgKiDmoYzpnaIgd2lkZ2V0IOemgeeUqO+8iOeUqOaItyAyMDI2LTEyLTE1IOaYjuehruimgeaxguS6lOS4quebruagh+WFqOmDqOKAnOemgeeUqOahjOmdoiB3aWRnZXTvvIzlj6rkv53nlZnmnIDln7rnoYDlip/og73igJ3vvInjgIIKICAgICAqIOaUvuWcqCBGT1JDRV9BTExPVyDkuYvliY3liKTlrprvvIzopobnm5blhajlsYDnmoQgd2lkZ2V0cHJvdmlkZXIvYXBwd2lkZ2V0IOeZveWQjeWNleOAggogICAgICoKICAgICAqIOeyvuehruWIpOaNru+8iOWunua1i+S6lOebruaghyBtYW5pZmVzdO+8jOmbtuivr+S8pOmbtua8j+aLpu+8ie+8mgogICAgICogIC0g5ZG95LitIGFjdGlvbiDlkKsgImFwcHdpZGdldC5hY3Rpb24i77yIQXBwV2lkZ2V0TWFuYWdlciDliLfmlrDlub/mkq3vvIzmoYzpnaLnu4Tku7bnmoTnu53lr7nnibnlvoHvvInvvJsKICAgICAqICAtIOaIluWRveS4reexu+WQjeWQqyAid2lkZ2V0cHJvdmlkZXIi77yIQXBwV2lkZ2V0UHJvdmlkZXIg5a2Q57G777yJ44CCCiAgICAgKiDkuI3nlKjoo7ggIndpZGdldCIgdG9rZW7vvJrkvJror6/kvKTkuIvliJfpnZ7moYzpnaIgd2lkZ2V0IOeahOWfuuehgOWKn+iDvee7hOS7tu+8jOaVheW/hemhu+eyvuehruOAggogICAgICovCiAgICBwcml2YXRlIHN0YXRpYyBmaW5hbCBTdHJpbmdbXSBXSURHRVRfQUNUSU9OX1RPS0VOUyA9IHsKICAgICAgICAgICAgImFwcHdpZGdldC5hY3Rpb24iLAogICAgICAgICAgICAidHJ5LndpZGdldC5hY3Rpb24iICAgLy8g5oqW6Z+z5YaF572u5pm66IO95Y2h54mHIFdpZGdldFJlZnJlc2hSZWNlaXZlciDnmoTliLfmlrAgYWN0aW9uCiAgICB9OwogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgU3RyaW5nW10gV0lER0VUX0NMQVNTX1RPS0VOUyA9IHsKICAgICAgICAgICAgIndpZGdldHByb3ZpZGVyIgogICAgfTsKICAgIC8qKgogICAgICog5qGM6Z2iIHdpZGdldCDnpoHnlKjml7bnmoTkvovlpJbmlL7ooYzvvJrov5nkupvnu4Tku7blkI0vYWN0aW9uIOWQqyBhcHB3aWRnZXQud2lkZ2V0IOWtl+agt++8jAogICAgICog5L2G5LiN5piv5qGM6Z2i5bCP57uE5Lu25Yi35paw77yM6ICM5piv55So5oi35Lqk5LqS5oiWIEpTIOahpeaOpe+8jOWxnuKAnOacgOWfuuehgOWKn+iDveKAne+8jOW/hemhu+S/neeVmeOAggogICAgICog5a6e5rWL5p2l5rqQ77ya5pSv5LuY5a6dIFdpZGdldEpTQWRkUmVjZWl2ZXIoY29tLmFsaXBheS53aWRnZXQuanMuYWRkKeOAgQogICAgICog6ZKJ6ZKJIEFwcFdpZGdldFBpblJlY2VpdmVyKHBpbndpZGdldCDmt7vliqDmoYzpnaIp44CBQXBwV2lkZ2V0SW50ZXJjZXB0QnJvYWRjYXN0KOeCueWHu+WQr+WKqCnjgIIKICAgICAqLwogICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgU3RyaW5nW10gV0lER0VUX0tFRVBfVE9LRU5TID0gewogICAgICAgICAgICAid2lkZ2V0anNhZGQiLAogICAgICAgICAgICAiYXBwd2lkZ2V0aW50ZXJjZXB0IiwKICAgICAgICAgICAgImFwcHdpZGdldHBpbiIsCiAgICAgICAgICAgICJ3aWRnZXRwcm9jZXNzIiwgICAgIC8vIOS6rOS4nCBXaWRnZXRQcm9jZXNzUmVjZWl2ZXLvvJrmi4nmtLvnu4Tku7bvvIznlLEgQkxPQ0tfQ0xBU1NfVE9LRU5TIOWNleeLrOeuoQogICAgICAgICAgICAid2lkZ2V0aW5zdGFsbCIgICAgICAvLyDkuqzkuJwgV2lkZ2V0SW5zdGFsbFJlY2VpdmVy77yad2lkZ2V0IOWuieijheWbnuiwg++8jOmdnuahjOmdouWIt+aWsAogICAgfTsKCiAgICBwcml2YXRlIFN5c3RlbVNlcnZlckd1YXJkKCkgewogICAgfQoKICAgIC8qKgogICAgICog5Yik5a6a5LiA5p2h5bm/5pKt5piv5ZCm5bqUIEJMT0NL44CCCiAgICAgKgogICAgICogQHBhcmFtIGFjdGlvbiAgICAgICBJbnRlbnQgYWN0aW9uCiAgICAgKiBAcGFyYW0gY29tcG9uZW50Q2xzIOaYvuW8jyBjb21wb25lbnQg55qE57G75ZCN77yI6ZqQ5byP5bm/5pKt5Li6IG51bGzvvIkKICAgICAqIEBwYXJhbSBjb21wb25lbnRQa2cg5pi+5byPIGNvbXBvbmVudCDnmoTljIXlkI3vvIjpmpDlvI/lub/mkq3kuLogbnVsbO+8iQogICAgICogQHJldHVybiB0cnVlPemYu+aWreW5v+aSreaKlemAku+8m2ZhbHNlPeaUvuihjAogICAgICovCiAgICBzdGF0aWMgYm9vbGVhbiBzaG91bGRCbG9jayhTdHJpbmcgYWN0aW9uLCBTdHJpbmcgY29tcG9uZW50Q2xzLCBTdHJpbmcgY29tcG9uZW50UGtnKSB7CiAgICAgICAgdHJ5IHsKICAgICAgICAgICAgU3RyaW5nIGNscyA9IGxvd2VyKGNvbXBvbmVudENscyk7CiAgICAgICAgICAgIFN0cmluZyBwa2cgPSBsb3dlcihjb21wb25lbnRQa2cpOwogICAgICAgICAgICBTdHJpbmcgYWN0ID0gbG93ZXIoYWN0aW9uKTsKCiAgICAgICAgICAgIC8vIDEpIOebruagh+mZkOWumu+8muaYvuW8jyBjb21wb25lbnQg5b+F6aG76JC95Zyo5Y+X566h5YyF5ZG95ZCN56m66Ze077yb6ZqQ5byP5bm/5pKt6buY6K6k5pS+6KGM44CCCiAgICAgICAgICAgIC8vICAgIOWvueWwkeaVsOmakOW8j+aOqOmAgeW5v+aSre+8jOS7heW9kyBhY3Rpb24g5piO56Gu6JC95Zyo5bey55+l5o6o6YCBIGFjdGlvbiDml7bmiY3nu6fnu63jgIIKICAgICAgICAgICAgaWYgKGNscyAhPSBudWxsICYmICFjbHMuaXNFbXB0eSgpKSB7CiAgICAgICAgICAgICAgICBpZiAoIWluVGFyZ2V0UGFja2FnZShjbHMsIHBrZykpIHsKICAgICAgICAgICAgICAgICAgICByZXR1cm4gZmFsc2U7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBpZiAoIWlzS25vd25QdXNoQWN0aW9uKGFjdCkpIHsKICAgICAgICAgICAgICAgICAgICByZXR1cm4gZmFsc2U7CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIFN0cmluZyBrZXkgPSBjbHMgIT0gbnVsbCAmJiAhY2xzLmlzRW1wdHkoKSA/IGNscyA6IChhY3QgPT0gbnVsbCA/ICIiIDogYWN0KTsKCiAgICAgICAgICAgIC8vIDIpIOS6lOebruagh+ahjOmdoiB3aWRnZXQg56aB55So77ya5pi+5byPIGNvbXBvbmVudCDlkb3kuK3moYzpnaIgd2lkZ2V0IOeJueW+geaJjeaLpuOAggogICAgICAgICAgICAvLyAgICDlv4XpobvmlL7lnKggRk9SQ0VfQUxMT1cg5LmL5YmN77yM5ZCm5YiZ5Lya6KKr5YWo5bGA55qEIHdpZGdldHByb3ZpZGVyL2FwcHdpZGdldCDnmb3lkI3ljZXmlL7ooYzjgIIKICAgICAgICAgICAgLy8gICAg57K+56Gu5Yik5o2u77yaYWN0aW9uIOWQqyBhcHB3aWRnZXQuYWN0aW9uIOaIluexu+WQjeWQqyB3aWRnZXRwcm92aWRlcu+8mwogICAgICAgICAgICAvLyAgICBXSURHRVRfS0VFUF9UT0tFTlMg6YeM55qE55So5oi35Lqk5LqSL0pTIOahpeaOpee7hOS7tuS+i+WkluaUvuihjO+8iOS4jeWxnuahjOmdoiB3aWRnZXQg5Yi35paw77yJ44CCCiAgICAgICAgICAgIGlmIChjbHMgIT0gbnVsbCAmJiAhY2xzLmlzRW1wdHkoKQogICAgICAgICAgICAgICAgICAgICYmIGluVGFyZ2V0UGFja2FnZShjbHMsIHBrZykKICAgICAgICAgICAgICAgICAgICAmJiAhY29udGFpbnNBbnkoY2xzLCBXSURHRVRfS0VFUF9UT0tFTlMpCiAgICAgICAgICAgICAgICAgICAgJiYgIWNvbnRhaW5zQW55KGFjdCwgV0lER0VUX0tFRVBfVE9LRU5TKQogICAgICAgICAgICAgICAgICAgICYmIChjb250YWluc0FueShhY3QsIFdJREdFVF9BQ1RJT05fVE9LRU5TKQogICAgICAgICAgICAgICAgICAgICAgICB8fCBjb250YWluc0FueShjbHMsIFdJREdFVF9DTEFTU19UT0tFTlMpKSkgewogICAgICAgICAgICAgICAgcmV0dXJuIHRydWU7CiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIC8vIDMpIOW8uuWItuaUvuihjOS8mOWFiOOAggogICAgICAgICAgICBpZiAoY29udGFpbnNBbnkoa2V5LCBGT1JDRV9BTExPV19UT0tFTlMpKSB7CiAgICAgICAgICAgICAgICByZXR1cm4gZmFsc2U7CiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIC8vIDQpIOaYjuehrua4heWNleWRveS4reaJjSBCTE9DS+OAggogICAgICAgICAgICByZXR1cm4gY29udGFpbnNBbnkoa2V5LCBCTE9DS19DTEFTU19UT0tFTlMpOwogICAgICAgIH0gY2F0Y2ggKFRocm93YWJsZSB0KSB7CiAgICAgICAgICAgIC8vIHN5c3RlbV9zZXJ2ZXIg5YaF57ud5LiN5Zug5oiR5Lus55qE6YC76L6R5oqb5byC5bi45b2x5ZON57O757uf77yaZmFpbC1vcGVu44CCCiAgICAgICAgICAgIHJldHVybiBmYWxzZTsKICAgICAgICB9CiAgICB9CgogICAgcHJpdmF0ZSBzdGF0aWMgYm9vbGVhbiBpblRhcmdldFBhY2thZ2UoU3RyaW5nIGNscywgU3RyaW5nIHBrZykgewogICAgICAgIFN0cmluZyBzY29wZSA9IChwa2cgIT0gbnVsbCAmJiAhcGtnLmlzRW1wdHkoKSkgPyBwa2cgOiBjbHM7CiAgICAgICAgZm9yIChTdHJpbmcgcCA6IFRBUkdFVF9QQUNLQUdFUykgewogICAgICAgICAgICBpZiAoc2NvcGUuc3RhcnRzV2l0aChsb3dlcihwKSkpIHsKICAgICAgICAgICAgICAgIHJldHVybiB0cnVlOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHJldHVybiBmYWxzZTsKICAgIH0KCiAgICAvKirlt7Lnn6XnmoTpnIDopoHpmLvmlq3nmoTmjqjpgIEv5L+d5rS76ZqQ5byPIGFjdGlvbu+8iOS/neWuiOWIl+S4vu+8jOmBv+WFjeivr+S8pOezu+e7n+W5v+aSre+8ieOAgiovCiAgICBwcml2YXRlIHN0YXRpYyBib29sZWFuIGlzS25vd25QdXNoQWN0aW9uKFN0cmluZyBhY3QpIHsKICAgICAgICBpZiAoYWN0ID09IG51bGwgfHwgYWN0LmlzRW1wdHkoKSkgewogICAgICAgICAgICByZXR1cm4gZmFsc2U7CiAgICAgICAgfQogICAgICAgIFN0cmluZ1tdIGFjdGlvbnMgPSB7CiAgICAgICAgICAgICAgICAiY29tLmppbmdkb25nLmNvbW1vbi5qZGF0dHJhY3QuYWN0aW9uZ3VpZGV3aWRnZXQiLAogICAgICAgICAgICAgICAgImNvbS5qaW5nZG9uZy5jb21tb24uamRhdHRyYWN0LmFjdGlvbl9sYXVuY2hfd2lkZ2V0X3Byb2Nlc3MiLAogICAgICAgICAgICAgICAgImNvbS5qaW5nZG9uZy5hcHAubWFsbC5idW5kbGUuamRhdHRyYWN0LmFjdGlvbl9qZF9hdHRyYWN0X3N0YXJ0X3B1c2giLAogICAgICAgICAgICAgICAgImNvbS5odWF3ZWkuYW5kcm9pZC5wdXNoLmludGVudC5yZWdpc3RyYXRpb24iLAogICAgICAgICAgICAgICAgImNvbS54aWFvbWkucHVzaC5waW5nX3RpbWVyIiwKICAgICAgICAgICAgICAgICJjb20uYWxpcGF5LnB1c2guZGlyZWN0LmluaXRpYWwiLAogICAgICAgICAgICAgICAgImNvbS54aWFvbWkubWlwdXNoLnJlY2VpdmVfbWVzc2FnZSIsCiAgICAgICAgICAgICAgICAiY29tLm1laXR1YW4uYW5kcm9pZC5oYWRlcy5hY3Rpb24uc2VsZi5ib290IgogICAgICAgIH07CiAgICAgICAgZm9yIChTdHJpbmcgYSA6IGFjdGlvbnMpIHsKICAgICAgICAgICAgaWYgKGFjdC5lcXVhbHMoYSkpIHsKICAgICAgICAgICAgICAgIHJldHVybiB0cnVlOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHJldHVybiBmYWxzZTsKICAgIH0KCiAgICBwcml2YXRlIHN0YXRpYyBib29sZWFuIGNvbnRhaW5zQW55KFN0cmluZyB2YWx1ZSwgU3RyaW5nW10gdG9rZW5zKSB7CiAgICAgICAgaWYgKHZhbHVlID09IG51bGwgfHwgdmFsdWUuaXNFbXB0eSgpKSB7CiAgICAgICAgICAgIHJldHVybiBmYWxzZTsKICAgICAgICB9CiAgICAgICAgZm9yIChTdHJpbmcgdG9rZW4gOiB0b2tlbnMpIHsKICAgICAgICAgICAgaWYgKHRva2VuLmNvbnRhaW5zKCIgIikgfHwgdG9rZW4uaXNFbXB0eSgpKSB7CiAgICAgICAgICAgICAgICBjb250aW51ZTsgLy8g6Lez6L+H5Y2g5L2NIHRva2VuCiAgICAgICAgICAgIH0KICAgICAgICAgICAgaWYgKHZhbHVlLmNvbnRhaW5zKGxvd2VyKHRva2VuKSkpIHsKICAgICAgICAgICAgICAgIHJldHVybiB0cnVlOwogICAgICAgICAgICB9CiAgICAgICAgfQogICAgICAgIHJldHVybiBmYWxzZTsKICAgIH0KCiAgICBwcml2YXRlIHN0YXRpYyBTdHJpbmcgbG93ZXIoU3RyaW5nIHMpIHsKICAgICAgICByZXR1cm4gcyA9PSBudWxsID8gIiIgOiBzLnRvTG93ZXJDYXNlKExvY2FsZS5ST09UKTsKICAgIH0KfQo=
+package com.startupguard;
+
+import android.content.ComponentName;
+import android.content.Intent;
+
+import java.util.Locale;
+
+/**
+ * system_server 层广播拦截：hook ActivityManagerService.broadcastIntent，
+ * 阻断“外部/system 投递给目标 App 静态 Receiver 的非必要推送/拉活广播”。
+ *
+ * 设计红线（与 App 进程内 hook 的区别）：
+ *  - 这里跑在 system_server（uid 1000），任何异常都可能影响整机，故全程 fail-open：
+ *    所有反射/类型转换都包在 try-catch 里，出错一律放行（不阻断）。
+ *  - 只做 BLOCK 一档，没有 DEFER / 延迟补发（system_server 层不做补发）。
+ *  - 使用“明确清单 + 强制放行清单”双重约束，默认放行；只拦截实测确认的
+ *    推送 / 拉活 / 日志统计静态 Receiver，绝不碰桌面小组件、系统广播、用户交互组件。
+ *  - 目标仅限五个受管 App 的包名命名空间，外部包广播一律放行。
+ */
+final class SystemServerGuard {
+
+    /**受管目标包名前缀：只有 component 落在这五个命名空间才进入判定。*/
+    private static final String[] TARGET_PACKAGES = {
+            "com.jingdong.app.mall",
+            "com.jingdong.common",
+            "com.jingdong.jdpush",
+            "com.jingdong.jd.lib.push",
+            "com.jingdong.manto",
+            "com.eg.android.AlipayGphone",
+            "com.alipay.",
+            "com.alibaba.android.rimet",
+            "com.alibaba.alimei",
+            "com.alibaba.laiwang",
+            "com.autonavi.",
+            "com.taobao.accs",
+            "com.taobao.agoo",
+            "com.sankuai.",
+            "com.meituan.",
+            "com.dianping.",
+            // 抖音（41.6.0）：主包 + 字节命名空间（47/49 桌面 widget 在此，加后即受通用 widget 禁用）
+            "com.ss.android.ugc.aweme",
+            "com.bytedance.",
+            "com.example.ug.explore"   // 抖音内置智能卡片 WidgetRefreshReceiver
+    };
+
+    /**
+     * 明确 BLOCK 的静态 Receiver 类名片段（对 component className 做 contains，大小写不敏感）。
+     * 来源：五个目标 manifest 的 <receiver> 实测清单，只挑推送/拉活/日志统计类，
+     * 排除所有 WidgetProvider / 用户交互 / 系统功能组件。
+     */
+    private static final String[] BLOCK_CLASS_TOKENS = {
+            // 京东：预加载拉活 + 推送
+            "mantompreceiver",
+            "absreceiver",
+            "jdattractguidereceiver",
+            "widgetprocessreceiver",
+            "startpushreceiver",
+            "installreceiver",
+            "jdpush_new",
+            "pushmessagereceiver",
+            "pushlogreceiver",
+            "mainprocreceiver",
+            "alarmreceiver",
+            "messageCenterReceiver",
+            "mipush",
+            "mzpush",
+            "pushmsgreceiver",
+            "pushreceiver",
+            // 支付宝：推送 / 日志监控 / 保活
+            "clientmonitorwakeupreceiver",
+            "logreceiverintoolsprocess",
+            "broadcastactionreceiver",
+            "jobtriggerreceiver",
+            "pushdirectreceiverforpush",
+            "pushintelligentmsgreceiver",
+            "pushintelligentlocalreceiver",
+            "pushintelligencemessagereceiver",
+            "liteProcessBootReceiver",
+            "pingreceiver",
+            "notificationclickreceiver",
+            // 钉钉：营销推送 / 厂商推送
+            "easpushbroadcastreceiver",
+            "meizupushreceiver",
+            "innerbeaconreceiver",
+            "startupbroadcastreceiver",
+            // 高德：唤醒 / 阿里推送通道
+            "wakeupreceiver",
+            "servicereceiver",
+            "agoocommondreceiver",
+            // 美团/大众点评：厂商推送 + hades 自启 + dpmtpush 拉活
+            "mipushmessagereceiver",
+            "pinbootreceiver",
+            "pushstartreceiver",
+            "pushwakeupjob",
+            "novelpushreceiver",
+            "mzpushreceiver_decorated",
+            // 抖音（41.6.0）：自有推送/拉活/信号 Receiver（实测 douyin_components.json）
+            "keeppushlaunchservice",
+            "backgroundpushservice",
+            "backgroundpushv2service",
+            "restartapplicationservice",
+            "restartapplicationv2service",
+            "smpsignalreceiver",
+            "androidrtimereceiver",
+            "dpsignalreceiver",
+            "dpreceiver",
+            "smpreceiver",
+            "handoffclientservice",
+            "depthsmainprocesswarmupservice",
+            // 通用日志/监控 Receiver
+            "logreceiver",
+            "clientmonitor"
+    };
+
+    /**强制放行：这些即便命中上面的 token 也不能拦（widget / 系统 / 用户交互）。*/
+    private static final String[] FORCE_ALLOW_TOKENS = {
+            "widgetprovider",
+            "appwidget",
+            "profileinstaller",
+            "shortcut",
+            "voipcall",
+            "medabutton",
+            "mediabutton",
+            "phonestate",
+            "bluetooth",
+            "certpay",
+            "cashier",
+            "scanface",
+            "voicehelper",
+            "accountprovider"
+    };
+
+    /**
+     * 桌面 widget 禁用（用户 2026-12-15 明确要求五个目标全部“禁用桌面 widget，只保留最基础功能”）。
+     * 放在 FORCE_ALLOW 之前判定，覆盖全局的 widgetprovider/appwidget 白名单。
+     *
+     * 精确判据（实测五目标 manifest，零误伤零漏拦）：
+     *  - 命中 action 含 "appwidget.action"（AppWidgetManager 刷新广播，桌面组件的绝对特征）；
+     *  - 或命中类名含 "widgetprovider"（AppWidgetProvider 子类）。
+     * 不用裸 "widget" token：会误伤下列非桌面 widget 的基础功能组件，故必须精确。
+     */
+    private static final String[] WIDGET_ACTION_TOKENS = {
+            "appwidget.action",
+            "try.widget.action"   // 抖音内置智能卡片 WidgetRefreshReceiver 的刷新 action
+    };
+    private static final String[] WIDGET_CLASS_TOKENS = {
+            "widgetprovider"
+    };
+    /**
+     * 桌面 widget 禁用时的例外放行：这些组件名/action 含 appwidget.widget 字样，
+     * 但不是桌面小组件刷新，而是用户交互或 JS 桥接，属“最基础功能”，必须保留。
+     * 实测来源：支付宝 WidgetJSAddReceiver(com.alipay.widget.js.add)、
+     * 钉钉 AppWidgetPinReceiver(pinwidget 添加桌面)、AppWidgetInterceptBroadcast(点击启动)。
+     */
+    private static final String[] WIDGET_KEEP_TOKENS = {
+            "widgetjsadd",
+            "appwidgetintercept",
+            "appwidgetpin",
+            "widgetprocess",     // 京东 WidgetProcessReceiver：拉活组件，由 BLOCK_CLASS_TOKENS 单独管
+            "widgetinstall"      // 京东 WidgetInstallReceiver：widget 安装回调，非桌面刷新
+    };
+
+    private SystemServerGuard() {
+    }
+
+    /**
+     * 判定一条广播是否应 BLOCK。
+     *
+     * @param action       Intent action
+     * @param componentCls 显式 component 的类名（隐式广播为 null）
+     * @param componentPkg 显式 component 的包名（隐式广播为 null）
+     * @return true=阻断广播投递；false=放行
+     */
+    static boolean shouldBlock(String action, String componentCls, String componentPkg) {
+        try {
+            String cls = lower(componentCls);
+            String pkg = lower(componentPkg);
+            String act = lower(action);
+
+            // 1) 目标限定：显式 component 必须落在受管包命名空间；隐式广播默认放行。
+            //    对少数隐式推送广播，仅当 action 明确落在已知推送 action 时才继续。
+            if (cls != null && !cls.isEmpty()) {
+                if (!inTargetPackage(cls, pkg)) {
+                    return false;
+                }
+            } else {
+                if (!isKnownPushAction(act)) {
+                    return false;
+                }
+            }
+
+            String key = cls != null && !cls.isEmpty() ? cls : (act == null ? "" : act);
+
+            // 2) 五目标桌面 widget 禁用：显式 component 命中桌面 widget 特征才拦。
+            //    必须放在 FORCE_ALLOW 之前，否则会被全局的 widgetprovider/appwidget 白名单放行。
+            //    精确判据：action 含 appwidget.action 或类名含 widgetprovider；
+            //    WIDGET_KEEP_TOKENS 里的用户交互/JS 桥接组件例外放行（不属桌面 widget 刷新）。
+            if (cls != null && !cls.isEmpty()
+                    && inTargetPackage(cls, pkg)
+                    && !containsAny(cls, WIDGET_KEEP_TOKENS)
+                    && !containsAny(act, WIDGET_KEEP_TOKENS)
+                    && (containsAny(act, WIDGET_ACTION_TOKENS)
+                        || containsAny(cls, WIDGET_CLASS_TOKENS))) {
+                return true;
+            }
+
+            // 3) 强制放行优先。
+            if (containsAny(key, FORCE_ALLOW_TOKENS)) {
+                return false;
+            }
+
+            // 4) 明确清单命中才 BLOCK。
+            return containsAny(key, BLOCK_CLASS_TOKENS);
+        } catch (Throwable t) {
+            // system_server 内绝不因我们的逻辑抛异常影响系统：fail-open。
+            return false;
+        }
+    }
+
+    private static boolean inTargetPackage(String cls, String pkg) {
+        String scope = (pkg != null && !pkg.isEmpty()) ? pkg : cls;
+        for (String p : TARGET_PACKAGES) {
+            if (scope.startsWith(lower(p))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**已知的需要阻断的推送/保活隐式 action（保守列举，避免误伤系统广播）。*/
+    private static boolean isKnownPushAction(String act) {
+        if (act == null || act.isEmpty()) {
+            return false;
+        }
+        String[] actions = {
+                "com.jingdong.common.jdattract.actionguidewidget",
+                "com.jingdong.common.jdattract.action_launch_widget_process",
+                "com.jingdong.app.mall.bundle.jdattract.action_jd_attract_start_push",
+                "com.huawei.android.push.intent.registration",
+                "com.xiaomi.push.ping_timer",
+                "com.alipay.push.direct.initial",
+                "com.xiaomi.mipush.receive_message",
+                "com.meituan.android.hades.action.self.boot"
+        };
+        for (String a : actions) {
+            if (act.equals(a)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsAny(String value, String[] tokens) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        for (String token : tokens) {
+            if (token.contains(" ") || token.isEmpty()) {
+                continue; // 跳过占位 token
+            }
+            if (value.contains(lower(token))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String lower(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT);
+    }
+}
