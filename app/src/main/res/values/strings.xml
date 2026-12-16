@@ -1,5 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">StartupGuard</string>
-    <string name="module_description">StartupGuard: per-app start control (JD / Alipay / DingTalk / Amap / Meituan), defer or block non-essential background components, plus block push/launch static broadcasts at system_server</string>
-</resources>
+PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHJpbmcgbmFtZT0iYXBwX25hbWUiPlN0YXJ0dXBHdWFyZDwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJtb2R1bGVfZGVzY3JpcHRpb24iPlN0YXJ0dXBHdWFyZDogcGVyLWFwcCBzdGFydCBjb250cm9sIChKRCAvIEFsaXBheSAvIERpbmdUYWxrIC8gQW1hcCAvIE1laXR1YW4gLyBEb3V5aW4pLCBkZWZlciBvciBibG9jayBub24tZXNzZW50aWFsIGJhY2tncm91bmQgY29tcG9uZW50cywgZGlzYWJsZSBkZXNrdG9wIHdpZGdldHMsIHBsdXMgYmxvY2sgcHVzaC9sYXVuY2ggc3RhdGljIGJyb2FkY2FzdHMgYXQgc3lzdGVtX3NlcnZlcjwvc3RyaW5nPgo8L3Jlc291cmNlcz4K
