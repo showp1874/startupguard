@@ -59,6 +59,7 @@ public final class Targets {
         m.put(AMAP.packageName, AMAP);
         m.put(MEITUAN.packageName, MEITUAN);
         m.put(DOUYIN.packageName, DOUYIN);
+        m.put(HONGGUO.packageName, HONGGUO);
         return m;
     }
 
@@ -397,7 +398,83 @@ public final class Targets {
             .protectionMs(12000)
             .build();
 
-    // 必须在 JD / ALIPAY / DINGTALK / AMAP / MEITUAN / DOUYIN 之后声明：Java 按源码顺序初始化静态字段，
+    // ---------------- 红果短剧（7.4.9.32，最激进：与抖音同源字节推送体系全拦，核心阅读/短剧全放行）----------------
+    // 实测 hongguo_components.json（设备实际安装 base.apk，androguard 解 Manifest，
+    //   58 receiver + 205 service）+ hongguo_activity.json（819 activity）。
+    // 与主包名 com.phoenix.read 不同，组件类名在 com.dragon.read.* 命名空间；
+    //   SystemServerGuard 的 TARGET_PACKAGES 必须加主包名，否则 system 层拦不到。
+    // 推送体系与抖音同源：com.bytedance.push 全家 + com.a.a/b/d 混淆命名空间(:smp)
+    //   + 厂商通道（小米/华为/荣耀/OV/魅族）+ 信号 Receiver；21 个标准 AppWidgetProvider
+    //   全走 appwidget.action，由 system_server 通用 widget 判据统一禁用。
+    // 自检 hongguo_rule_check.py：1082 组件 BLOCK 84 / 放行 998，核心功能零误伤，widget 21/21 拦。
+    private static final TargetConfig HONGGUO = TargetConfig
+            .builder("com.phoenix.read", "红果")
+            .shortName("HONGGUO")
+            .push(
+                    // 厂商推送 SDK
+                    "com.xiaomi.push", "com.xiaomi.mipush", "com.huawei.hms.push",
+                    "com.huawei.hms.support.api.push", "com.huawei.android.pushagent",
+                    "com.hihonor.push", "com.honor.HonorMessageListenerService", "com.heytap.msp.push",
+                    "com.vivo.push", "com.vivo.VivoPushMessageReceiver", "com.meizu",
+                    "com.umeng.message", "com.taobao.accs", "com.taobao.agoo",
+                    // 字节自有推送 / 长链 / 保活（:push/:smp/:pushservice 进程组件）
+                    "com.bytedance.push", "com.bytedance.common.process.service.CrossProcessServiceForPush",
+                    "com.bytedance.common.process.service.CrossProcessServiceForPushService",
+                    "com.bytedance.common.process.service.CrossProcessServiceForSmp",
+                    "com.bytedance.common.wschannel.server.WsChannelService",
+                    "com.matrix.MatrixPassThroughMessageService", "NotifyService",
+                    "RedBadgePushProcessService", "HandoffSurfaceExportService", "VvPushExtensionService",
+                    "PreWarmService", "CrossoverService",
+                    // 联盟通道 / 混淆推送命名空间（:smp，最激进）
+                    "com.a.a.XmFgService", "com.a.b.SmpReceiver", "com.a.d.Dp",
+                    "SmpPushMessageHandler", "SmpMessageHandleService",
+                    "SmpCompatibleDataMessageCallbackService", "SmpDataMessageCallbackService",
+                    "HwSmartFenceService", "DepthsMainProcessWarmupService",
+                    // 推送信号 / 拉活 Receiver
+                    "SmpSignalReceiver", "AndroidRTimeReceiver", "DpSignalReceiver", "DpReceiver"
+            )
+            .idle(
+                    // 日志 / 统计 / 内存后台（不含 wschannel client：IM/直播长连接核心）
+                    "com.bytedance.memory.upload.MemoryUploadService",
+                    "com.ss.android.message.log.LogService", "LogServiceInPushProcess",
+                    "AnalyticsService", "com.alibaba.analytics"
+            )
+            .unused(
+                    // 桌面 widget 禁用（App 层第二道闸，主力在 system_server）
+                    "AppWidgetProvider", "widgetprovider", "MiuiWidget", "Series2x2MiuiProvider"
+            )
+            .defer()    // 无已验证需延迟补发的组件
+            .never(
+                    // 阅读核心
+                    "ReaderActivity", "SimpleReaderActivity", "BookDetailActivity", "reader.",
+                    "Bookshelf", "BookCategory", "Chapter", "ReadPage",
+                    // 短剧 / 视频核心
+                    "ShortSeries", "SeriesDetail", "SeriesActivity", "PolarisMultiTab", "VideoAlbumDetail",
+                    "ShortSeriesDetail", "ShortSeriesRanking", "SeriesResumeNotificationClickActivity",
+                    // 听书 / 漫画
+                    "AudioPlay", "AudioDetail", "ComicActivity", "ComicDetail", "ComicList",
+                    // 登录 / 账号 / 支付
+                    "LoginActivity", "HalfScreenLogin", "SeventyPercentScreenLogin", "Register",
+                    "AccountAndSafe", "AccountPrivacy", "CJPay", "ttcjpay", "WXEntryActivity",
+                    "Alipay", "DyPay", "UnionPay", "Cashier", "Payment", "PayActivity", "PayFullActivity",
+                    "wxapi", "bdopen", "BindMobile",
+                    // IM / 社交 / 消息
+                    "IMChat", "IMConversation", "MessageCenter", "Social", "Community", "UgcPost",
+                    // 搜索 / 主入口 / 分类
+                    "Search", "MainFragmentActivity", "Splash", "SafeModeActivity",
+                    // 青少年 / 隐私 / 权限 / 设置
+                    "TeenMode", "Privacy", "Permission", "Settings", "About",
+                    // 小游戏 / 小程序 / 渲染沙箱 / 初始化
+                    "miniapp", "minigame", "sandboxed", "privileged_process", "gpu_process", "unity3d",
+                    "androidx.startup", "Initializer", "ContentProvider", "FileProvider", "DexOpt",
+                    // 下载管理（用户主动）
+                    "DownloadManagementActivity", "DownloadMgrActivity"
+            )
+            .defaults(true, true, true)  // 最激进：push/idle/unused 全开
+            .protectionMs(12000)
+            .build();
+
+    // 必须在 JD / ALIPAY / DINGTALK / AMAP / MEITUAN / DOUYIN / HONGGUO 之后声明：Java 按源码顺序初始化静态字段，
     // build() 依赖这些常量已构建完成，否则读到 null（0.5.0 曾因此 NPE 全量失效）。
     private static final Map<String, TargetConfig> BY_PACKAGE = build();
 }

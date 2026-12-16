@@ -40,7 +40,10 @@ final class SystemServerGuard {
             // 抖音（41.6.0）：主包 + 字节命名空间（47/49 桌面 widget 在此，加后即受通用 widget 禁用）
             "com.ss.android.ugc.aweme",
             "com.bytedance.",
-            "com.example.ug.explore"   // 抖音内置智能卡片 WidgetRefreshReceiver
+            "com.example.ug.explore",   // 抖音内置智能卡片 WidgetRefreshReceiver
+            // 红果短剧（7.4.9.32）：主包名 com.phoenix.read（ComponentName.getPackageName 返回主包名），
+            //   组件类名虽在 com.dragon.read.*，但显式广播的 pkg 是主包名，故必须加此项系统层才拦得到。
+            "com.phoenix.read"
     };
 
     /**
@@ -107,6 +110,16 @@ final class SystemServerGuard {
             "smpreceiver",
             "handoffclientservice",
             "depthsmainprocesswarmupservice",
+            // 红果（7.4.9.32）：与抖音同源字节推送 + com.a.a/b/d 混淆 + 厂商通道 Receiver
+            //   （实测 hongguo_components.json，已排除桌面 widget / 通知删除 / 包替换等非推送组件）
+            "xmfgservice",              // com.a.a.XmFgService21/22/23（:smp 混淆推送）
+            "smpcompatibledatamessagecallback", // SmpCompatibleDataMessageCallbackService
+            "smpdatamessagecallback",   // SmpDataMessageCallbackService
+            "honormessagelistener",     // HonorMessageListenerService
+            "matrixpassthrough",        // MatrixPassThroughMessageService（推送透传）
+            "prewarmservice",           // PreWarmService（预热拉活）
+            "handoffsurfaceexport",     // HandoffSurfaceExportService
+            "vvpushextension",          // VvPushExtensionService
             // 通用日志/监控 Receiver
             "logreceiver",
             "clientmonitor"
@@ -144,7 +157,8 @@ final class SystemServerGuard {
             "try.widget.action"   // 抖音内置智能卡片 WidgetRefreshReceiver 的刷新 action
     };
     private static final String[] WIDGET_CLASS_TOKENS = {
-            "widgetprovider"
+            "widgetprovider",
+            "miuirefresh"   // 红果 ShortDramaMiuiRefreshReceiver：短剧桌面 widget 刷新，action 为空靠类名识别
     };
     /**
      * 桌面 widget 禁用时的例外放行：这些组件名/action 含 appwidget.widget 字样，
